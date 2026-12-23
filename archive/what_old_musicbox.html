@@ -1,0 +1,311 @@
+<!-- Floating 3D Music Box Widget -->
+<style>
+    #mbox-fab {
+        position: fixed;
+        bottom: 72px;
+        right: 20px;
+        z-index: 90;
+        background: #c83e2b;
+        color: #fff;
+        border: 2px solid #f7e9c6;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-weight: 600;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+        cursor: pointer;
+        font-size: 13px;
+    }
+
+    #mbox-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        background: rgba(25, 18, 14, .55);
+        backdrop-filter: blur(4px);
+        align-items: center;
+        justify-content: center;
+    }
+
+    #mbox-modal.open {
+        display: flex;
+    }
+
+    .mbox-card {
+        background: #fbf7ef;
+        border: 2px solid #d4b886;
+        border-radius: 20px;
+        padding: 20px 24px 24px;
+        width: 320px;
+        text-align: center;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, .35);
+        position: relative;
+    }
+
+    .mbox-scene {
+        width: 180px;
+        height: 150px;
+        margin: 14px auto 18px;
+        perspective: 700px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mbox-cube {
+        width: 120px;
+        height: 90px;
+        position: relative;
+        transform-style: preserve-3d;
+        transform: rotateX(-24deg) rotateY(-28deg);
+        transition: transform 0.2s ease;
+    }
+
+    .mbox-face {
+        position: absolute;
+        border: 1.5px solid #9c6b3b;
+        background: linear-gradient(135deg, #d89b60, #a86c34);
+        box-shadow: inset 0 0 12px rgba(60, 25, 5, .35);
+    }
+
+    .mbox-front {
+        width: 120px;
+        height: 90px;
+        transform: translateZ(45px);
+    }
+
+    .mbox-back {
+        width: 120px;
+        height: 90px;
+        transform: rotateY(180deg) translateZ(45px);
+    }
+
+    .mbox-left {
+        width: 90px;
+        height: 90px;
+        left: 15px;
+        transform: rotateY(-90deg) translateZ(60px);
+    }
+
+    .mbox-right {
+        width: 90px;
+        height: 90px;
+        left: 15px;
+        transform: rotateY(90deg) translateZ(60px);
+    }
+
+    .mbox-top {
+        width: 120px;
+        height: 90px;
+        transform: rotateX(90deg) translateZ(45px);
+        background: radial-gradient(circle, #f3e4c3 10%, #c98a4b 80%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #5c3310;
+        letter-spacing: 1px;
+    }
+
+    .mbox-crank-wrap {
+        position: absolute;
+        right: -42px;
+        top: 34px;
+        width: 44px;
+        height: 22px;
+        transform-origin: left center;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .mbox-crank-arm {
+        width: 34px;
+        height: 6px;
+        background: #e8c77b;
+        border: 1px solid #8a6423;
+        border-radius: 3px;
+        position: absolute;
+        top: 8px;
+        left: 0;
+    }
+
+    .mbox-crank-knob {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, #fff0c2, #b88428);
+        border: 1px solid #755013;
+        position: absolute;
+        right: 2px;
+        top: 3px;
+    }
+
+    .mbox-songs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 10px;
+    }
+
+    .mbox-songs button {
+        font-size: 11px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid #c9a978;
+        background: #fff;
+        cursor: pointer;
+        color: #4a2d13;
+    }
+
+    .mbox-songs button.active {
+        background: #c83e2b;
+        color: #fff;
+        border-color: #c83e2b;
+    }
+
+    .mbox-close {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        border: none;
+        background: transparent;
+        font-size: 18px;
+        cursor: pointer;
+        color: #6e5239;
+    }
+</style>
+
+<button id="mbox-fab" title="Open 3D Music Box">🎵 Music Box</button>
+
+<div id="mbox-modal">
+    <div class="mbox-card">
+        <button class="mbox-close" id="mbox-close">×</button>
+        <div style="font-weight:700;color:#4a2d13;font-size:15px;">Suhani's Music Box</div>
+        <div style="font-size:11px;color:#82664b;margin-top:2px;">Drag or hold the brass crank to play</div>
+        <div class="mbox-scene">
+            <div class="mbox-cube" id="mbox-cube">
+                <div class="mbox-face mbox-front"></div>
+                <div class="mbox-face mbox-back"></div>
+                <div class="mbox-face mbox-left"></div>
+                <div class="mbox-face mbox-right"></div>
+                <div class="mbox-face mbox-top">2027</div>
+                <div class="mbox-crank-wrap" id="mbox-crank">
+                    <div class="mbox-crank-arm"></div>
+                    <div class="mbox-crank-knob"></div>
+                </div>
+            </div>
+        </div>
+        <div class="mbox-songs" id="mbox-songs">
+            <button data-song="hp" class="active">Hedwig's Theme</button>
+            <button data-song="jjk">JJK: Kaikai Kitan</button>
+            <button data-song="mol">Mystery of Love</button>
+            <button data-song="nk">Nicole Kidman</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        let ctx = null;
+        const ensureAudio = () => {
+            if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+            if (ctx.state === "suspended") ctx.resume();
+            return ctx;
+        };
+
+        // Paper rustle sound for page turns — call window.playPageRustle() in your prev/next page handlers
+        window.playPageRustle = () => {
+            const a = ensureAudio();
+            const len = Math.floor(a.sampleRate * 0.22);
+            const buf = a.createBuffer(1, len, a.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI) * 0.28;
+            }
+            const src = a.createBufferSource();
+            src.buffer = buf;
+            const filter = a.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(1600, a.currentTime);
+            filter.frequency.exponentialRampToValueAtTime(3400, a.currentTime + 0.18);
+            filter.Q.value = 0.9;
+            const gain = a.createGain();
+            gain.gain.setValueAtTime(0.001, a.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.24, a.currentTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.22);
+            src.connect(filter).connect(gain).connect(a.destination);
+            src.start();
+        };
+
+        // Metallic tine chime synth
+        const playTine = (freq) => {
+            if (!freq) return;
+            const a = ensureAudio();
+            const t = a.currentTime;
+            const osc = a.createOscillator();
+            const overtone = a.createOscillator();
+            const g = a.createGain();
+            osc.type = "sine";
+            overtone.type = "triangle";
+            osc.frequency.setValueAtTime(freq, t);
+            overtone.frequency.setValueAtTime(freq * 4, t);
+            const og = a.createGain();
+            og.gain.setValueAtTime(0.05, t);
+            og.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.exponentialRampToValueAtTime(0.18, t + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+            osc.connect(g);
+            overtone.connect(og).connect(g);
+            g.connect(a.destination);
+            osc.start(t); overtone.start(t);
+            osc.stop(t + 1.65); overtone.stop(t + 0.25);
+        };
+
+        const SONGS = {
+            hp: [493.88, 659.25, 783.99, 739.99, 659.25, 987.77, 880.00, 739.99, 659.25, 783.99, 739.99, 622.25, 698.46, 493.88],
+            jjk: [523.25, 587.33, 622.25, 783.99, 739.99, 622.25, 587.33, 523.25, 622.25, 783.99, 932.33, 880.00, 783.99, 622.25],
+            mol: [659.25, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33, 523.25],
+            nk: [392.00, 466.16, 587.33, 523.25, 466.16, 392.00, 587.33, 698.46, 622.25, 587.33, 466.16, 523.25]
+        };
+
+        let current = "hp", noteIdx = 0, angle = 0, dragging = false, lastY = 0;
+        const modal = document.getElementById("mbox-modal");
+        const crank = document.getElementById("mbox-crank");
+
+        document.getElementById("mbox-fab").onclick = () => modal.classList.add("open");
+        document.getElementById("mbox-close").onclick = () => modal.classList.remove("open");
+
+        document.querySelectorAll("#mbox-songs button").forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll("#mbox-songs button").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+                current = btn.dataset.song;
+                noteIdx = 0;
+            };
+        });
+
+        const advance = (deg) => {
+            angle += deg;
+            crank.style.transform = `rotateX(${angle}deg)`;
+            if (Math.abs(angle % 45) < deg) {
+                const seq = SONGS[current];
+                playTine(seq[noteIdx % seq.length]);
+                noteIdx++;
+            }
+        };
+
+        crank.addEventListener("pointerdown", (e) => {
+            dragging = true; lastY = e.clientY; crank.setPointerCapture(e.pointerId);
+            advance(45);
+        });
+        crank.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            const dy = Math.abs(e.clientY - lastY);
+            if (dy >= 10) { advance(22); lastY = e.clientY; }
+        });
+        crank.addEventListener("pointerup", () => { dragging = false; });
+    })();
+</script>
