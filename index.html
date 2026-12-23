@@ -30,8 +30,18 @@
     <!-- open inside: red cloth frame + two pages -->
     <div class="inside">
       <div class="cloth"></div>
-      <section class="page page-left" id="pageLeft"><div class="page-grid"></div><div class="page-content" id="leftContent"></div></section>
-      <section class="page page-right" id="pageRight"><div class="page-grid"></div><div class="page-content" id="rightContent"></div></section>
+      <section class="page page-left" id="pageLeft">
+        <div class="page-grid"></div>
+        <div class="page-content" id="leftContent"></div>
+        <div class="media-layer" id="leftMedia"></div>
+        <canvas class="ink-canvas" id="leftInk"></canvas>
+      </section>
+      <section class="page page-right" id="pageRight">
+        <div class="page-grid"></div>
+        <div class="page-content" id="rightContent"></div>
+        <div class="media-layer" id="rightMedia"></div>
+        <canvas class="ink-canvas" id="rightInk"></canvas>
+      </section>
       <div class="gutter"></div>
     </div>
 
@@ -76,12 +86,71 @@
 
   <!-- ===== book toolbar (after opening) ===== -->
   <header id="bar" class="bar hidden">
-    <span id="barDate" class="bar-date"></span>
+    <div class="bar-left">
+      <button id="prevBtn" class="icon-btn" title="Previous spread">◀</button>
+      <span id="barDate" class="bar-date"></span>
+      <button id="nextBtn" class="icon-btn" title="Next spread">▶</button>
+    </div>
+    <nav class="view-tabs" aria-label="Book sections">
+      <button data-view="yearly" class="vtab">Year</button>
+      <button data-view="monthly" class="vtab">Month</button>
+      <button data-view="weekly" class="vtab">Week</button>
+      <button data-view="daily" class="vtab active">Day</button>
+    </nav>
     <div class="bar-actions">
+      <button id="musicBtn" class="icon-btn" title="3D Music Box">🎵</button>
       <button id="closeBtn" class="icon-btn" title="Close book">📕</button>
       <button id="gearBtn" class="icon-btn" title="Settings">⚙️</button>
     </div>
   </header>
+
+  <!-- ===== bottom tool dock ===== -->
+  <footer id="dock" class="dock hidden">
+    <button data-tool="fountain" class="tbtn active" title="Fountain Pen">✒️</button>
+    <button data-tool="gel" class="tbtn" title="Gel Pen">🖊️</button>
+    <button data-tool="pencil" class="tbtn" title="Pencil">✏️</button>
+    <button data-tool="highlighter" class="tbtn" title="Highlighter">🖍️</button>
+    <button data-tool="eraser" class="tbtn" title="Eraser">🧹</button>
+    <button data-tool="hand" class="tbtn" title="Hand / Scroll">✋</button>
+    <span class="dock-sep"></span>
+    <div id="colorSwatches" class="swatches"></div>
+    <span class="dock-sep"></span>
+    <button id="undoBtn" class="tbtn" title="Undo">↩️</button>
+    <button id="redoBtn" class="tbtn" title="Redo">↪️</button>
+    <span class="dock-sep"></span>
+    <select id="photoStyle" class="style-sel" title="Photo frame style">
+      <option value="polaroid">Polaroid</option>
+      <option value="washi">Washi Tape</option>
+      <option value="stamp">Stamp</option>
+      <option value="scalloped">Scalloped</option>
+      <option value="free">Free</option>
+    </select>
+    <button id="addPhotoBtn" class="tbtn" title="Add Photo">📷</button>
+    <input id="photoInput" type="file" accept="image/*" multiple class="hidden">
+    <button id="stickerBtn" class="tbtn" title="Add Sticker">🐾</button>
+  </footer>
+
+  <!-- ===== 3D Music Box Modal ===== -->
+  <div id="mboxModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card mbox-card">
+      <div class="mbox-top">
+        <h2>🎵 Music Box</h2>
+        <button id="mboxClose" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="mboxCanvasWrap" class="mbox-canvas"></div>
+      <div class="song-list">
+        <button type="button" class="song-card active"><b>Harry Potter</b><small>Hedwig's Theme</small></button>
+        <button type="button" class="song-card"><b>Jujutsu Kaisen</b><small>Main Theme</small></button>
+        <button type="button" class="song-card"><b>Spy x Family</b><small>Theme Song</small></button>
+      </div>
+      <div class="mbox-controls">
+        <button id="mboxPlay" type="button" class="btn-main small">▶ Play</button>
+        <input id="mboxSeek" type="range" min="0" max="100" value="0">
+        <span id="mboxTime" class="mbox-time">0:00 / 0:00</span>
+        <button id="mboxMute" type="button" class="btn-ghost">🔊 Sound</button>
+      </div>
+    </div>
+  </div>
 
   <canvas id="confetti"></canvas>
   <div id="toast" class="toast"></div>
@@ -101,6 +170,7 @@
       <label>Repeat new secret word<input id="np2" type="password" autocomplete="new-password" autocapitalize="none"></label>
       <p id="credMsg" class="msg"></p>
       <div class="row">
+        <button type="button" id="exportBtn" class="btn-ghost">💾 Export Backup</button>
         <button type="button" id="credCancel" class="btn-ghost">Cancel</button>
         <button type="submit" class="btn-main small">Save</button>
       </div>
