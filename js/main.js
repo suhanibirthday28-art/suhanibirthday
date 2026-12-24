@@ -2,7 +2,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { initSync, loadPage, savePage, saveCloudSettings, loadCloudSettings, pullCloudPages, exportBackupJSON } from './db.js';
 import { getSpreadSpec, renderPageHTML } from './pages.js';
 import { INK_COLORS, inkState, attachInkCanvas, undoPage, redoPage } from './ink.js';
-import { STICKERS, compressPhotoFile, renderMediaLayer } from './media.js';
+import { STICKER_CATEGORIES, STICKERS, PHOTO_STYLES } from './catalog.js';
+import {
+  compressPhotoFile, renderSpreadMedia, getSpreadItems,
+  persistSpreadItems, applyStyleToSelected, setOnMediaSelect, clearMediaSelection
+} from './media.js';
 import { attachPageFlip, animateTurn } from './flip.js';
 import { setAudioMuted } from './audio.js';
 import { initMusicBox } from './musicbox.js';
@@ -32,6 +36,8 @@ let leftRec = null;
 let rightRec = null;
 let leftInkCtrl = null;
 let rightInkCtrl = null;
+let defaultPhotoStyle = 'polaroid-pink';
+let activeStickerCat = 'All';
 
 /* ---------- Helpers ---------- */
 async function sha256hex(s) {
@@ -41,9 +47,20 @@ async function sha256hex(s) {
 async function emailFor(username) {
   return (await sha256hex(username.trim().toLowerCase())).slice(0, 32) + '@' + EMAIL_DOMAIN;
 }
-function setState(s) { body.className = 'state-' + s; }
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2600); }
+function setState(s) {
+  const keepPanel = body.classList.contains('panel-open');
+  body.className = 'state-' + s + (keepPanel && s === 'open' ? ' panel-open' : '');
+}
+function toast(t) {
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+function mediaCtx() {
+  return { layerEl: $('spreadMedia'), leftId: currentSpread.leftId, leftRec, rightId: currentSpread.rightId, rightRec };
+}
 
 /* ---------- Brute-force cooldown ---------- */
 let fails = Number(sessionStorage.getItem('f') || 0);
@@ -54,11 +71,27 @@ function cooldownLeft() { return Math.max(0, Math.ceil((lockedUntil - Date.now()
 (async function boot() {
   setState('locked');
   initUIControls();
+  initJumpPopover();
+  initSidePanel();
   initMusicBox((muted) => setAudioMuted(muted));
   attachPageFlip($('book'), () => stepSpread(-1), () => stepSpread(1));
 
   leftInkCtrl = attachInkCanvas($('leftInk'), () => currentSpread?.leftId, () => leftRec);
   rightInkCtrl = attachInkCanvas($('rightInk'), () => currentSpread?.rightId, () => rightRec);
+
+  setOnMediaSelect((item) => {
+    if (item && item.kind === 'photo') {
+      defaultPhotoStyle = item.style || defaultPhotoStyle;
+      highlightFrameCard(defaultPhotoStyle);
+    }
+  });
+
+  // Clicking empty ink area deselects any active photo/sticker
+  [$('leftInk'), $('rightInk')].forEach(c => {
+    c.addEventListener('pointerdown', () => {
+      if (currentSpread) clearMediaSelection($('spreadMedia'), currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
+    });
+  });
 
   const { data } = await sb.auth.getSession();
   if (data.session) {
@@ -73,9 +106,9 @@ $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = $('msg'); msg.textContent = '';
   const wait = cooldownLeft();
-  if (wait) { msg.textContent = `Take a breath… try again in ${wait}s`; return; }
+  if (wait) { msg.textContent = `Please wait ${wait}s before trying again.`; return; }
   const u = $('u').value, p = $('p').value;
-  if (!u.trim() || !p) { msg.textContent = 'Please fill both fields 🐾'; return; }
+  if (!u.trim() || !p) { msg.textContent = 'Please fill both fields.'; return; }
   const btn = $('go'); btn.disabled = true; btn.textContent = 'Opening…';
   try {
     const { error } = await sb.auth.signInWithPassword({ email: await emailFor(u), password: p });
@@ -87,14 +120,16 @@ $('loginForm').addEventListener('submit', async (e) => {
     fails++; sessionStorage.setItem('f', fails);
     if (fails >= 5) { lockedUntil = Date.now() + Math.min(300, 30 * (fails - 4)) * 1000; sessionStorage.setItem('l', lockedUntil); }
     const t = $('tag'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
-    msg.textContent = (err && /network|fetch/i.test(err.message || '')) ? 'No internet connection 📶' : 'That’s not right, try again 💌';
-    btn.disabled = false; btn.textContent = 'Open my book';
+    msg.textContent = (err && /network|fetch/i.test(err.message || '')) ? 'No internet connection.' : 'Name or secret word is incorrect.';
+    btn.disabled = false; btn.textContent = 'Open Book';
   }
 });
 $('resumeBtn').addEventListener('click', unlock);
 $('lockBtn').addEventListener('click', async () => {
   await sb.auth.signOut();
-  $('welcomeBack').classList.add('hidden'); $('loginForm').classList.remove('hidden'); setState('locked');
+  $('welcomeBack').classList.add('hidden');
+  $('loginForm').classList.remove('hidden');
+  setState('locked');
 });
 
 /* ---------- Unlock & Resume ---------- */
@@ -104,7 +139,10 @@ async function unlock() {
   await pullCloudPages();
   const cloud = await loadCloudSettings();
   const localPos = JSON.parse(localStorage.getItem('lastPos') || 'null');
-  const pos = cloud?.last_page_id ? JSON.parse(cloud.last_page_id) : localPos;
+  let pos = localPos;
+  if (cloud?.last_page_id) {
+    try { pos = JSON.parse(cloud.last_page_id); } catch (_) {}
+  }
 
   if (pos) {
     Object.assign(state, pos);
@@ -118,7 +156,7 @@ async function unlock() {
   if (cloud?.bookmarks) state.ribbons = cloud.bookmarks;
 
   await renderSpread();
-  await sleep(1250);
+  await sleep(1150);
   setState('open');
   $('bar').classList.remove('hidden');
   $('dock').classList.remove('hidden');
@@ -127,13 +165,16 @@ async function unlock() {
 
   const d = new Date();
   const isBday = d.getMonth() === 11 && d.getDate() === 28;
-  toast(isBday ? 'Happy Birthday Suhani! 🎂💖' : 'Welcome back 🐾');
+  toast(isBday ? 'Happy Birthday, Suhani' : 'Welcome back');
 }
 
 $('closeBtn').addEventListener('click', () => {
+  body.classList.remove('panel-open');
+  $('sidePanel').classList.add('hidden');
   setState('welcome');
   $('bar').classList.add('hidden');
   $('dock').classList.add('hidden');
+  $('jumpPop').classList.add('hidden');
   $('loginForm').classList.add('hidden');
   $('welcomeBack').classList.remove('hidden');
 });
@@ -153,8 +194,7 @@ async function renderSpread(dir = null) {
   wireCheckboxes($('leftContent'), currentSpread.leftId, leftRec);
   wireCheckboxes($('rightContent'), currentSpread.rightId, rightRec);
 
-  renderMediaLayer($('leftMedia'), currentSpread.leftId, leftRec);
-  renderMediaLayer($('rightMedia'), currentSpread.rightId, rightRec);
+  renderSpreadMedia($('spreadMedia'), currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
 
   leftInkCtrl.redraw();
   rightInkCtrl.redraw();
@@ -186,6 +226,181 @@ function stepSpread(delta) {
   renderSpread(delta > 0 ? 'next' : 'prev');
 }
 
+function jumpToDate(isoStr) {
+  const parts = isoStr.split('-').map(Number);
+  if (parts.length !== 3) return;
+  const target = new Date(parts[0], parts[1] - 1, parts[2]);
+  const start = new Date(2027, 0, 1);
+  const diff = Math.floor((target - start) / 86400000);
+  state.view = 'daily';
+  state.dailySpreadIdx = Math.max(0, Math.min(182, Math.floor(diff / 2)));
+  renderSpread('next');
+}
+
+/* ---------- Jump to Page Popover ---------- */
+function initJumpPopover() {
+  const pop = $('jumpPop');
+  $('jumpBtn').addEventListener('click', () => pop.classList.toggle('hidden'));
+  $('jumpClose').addEventListener('click', () => pop.classList.add('hidden'));
+
+  $('jumpDateInput').addEventListener('change', (e) => {
+    if (e.target.value) { jumpToDate(e.target.value); pop.classList.add('hidden'); }
+  });
+  $('jumpStartBtn').addEventListener('click', () => { jumpToDate('2027-01-01'); pop.classList.add('hidden'); });
+  $('jumpBdayBtn').addEventListener('click', () => { jumpToDate('2027-12-28'); pop.classList.add('hidden'); });
+  $('jumpYearBtn').addEventListener('click', () => { state.view = 'yearly'; state.yearlyHalf = 0; renderSpread('next'); pop.classList.add('hidden'); });
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const wrap = $('jumpMonths');
+  monthNames.forEach((m, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = m;
+    b.addEventListener('click', () => {
+      state.view = 'monthly';
+      state.monthIdx = idx;
+      renderSpread('next');
+      pop.classList.add('hidden');
+    });
+    wrap.appendChild(b);
+  });
+}
+
+/* ---------- Right-Hand Studio Panel (54 Stickers & 22 Photo Frames) ---------- */
+function openPanelTab(tab) {
+  const panel = $('sidePanel');
+  panel.classList.remove('hidden');
+  body.classList.add('panel-open');
+  document.querySelectorAll('.sp-tab').forEach(t => t.classList.toggle('active', t.dataset.sptab === tab));
+  $('spStickersPane').classList.toggle('hidden', tab !== 'stickers');
+  $('spFramesPane').classList.toggle('hidden', tab !== 'frames');
+  setTimeout(() => { leftInkCtrl?.resize(); rightInkCtrl?.resize(); }, 250);
+}
+
+function closePanel() {
+  $('sidePanel').classList.add('hidden');
+  body.classList.remove('panel-open');
+  setTimeout(() => { leftInkCtrl?.resize(); rightInkCtrl?.resize(); }, 250);
+}
+
+function highlightFrameCard(styleId) {
+  document.querySelectorAll('.sp-frame-card').forEach(c => {
+    c.classList.toggle('active', c.dataset.style === styleId);
+  });
+}
+
+function renderStickerGrid() {
+  const grid = $('stickerGrid');
+  grid.innerHTML = '';
+  const list = activeStickerCat === 'All'
+    ? STICKERS
+    : STICKERS.filter(s => s.cat === activeStickerCat);
+
+  list.forEach(st => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-sticker-btn';
+    b.title = st.label;
+    b.draggable = true;
+    b.innerHTML = st.svg;
+
+    // Drag-and-drop directly onto either page of the book
+    b.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/sticker-id', st.id);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+
+    // Click to place near center
+    b.addEventListener('click', () => {
+      addStickerAt(st.id, 0.35 + Math.random() * 0.3, 0.32 + Math.random() * 0.36);
+    });
+    grid.appendChild(b);
+  });
+}
+
+async function addStickerAt(stickerId, sx, y) {
+  if (!currentSpread) return;
+  const items = getSpreadItems(leftRec, rightRec);
+  items.push({
+    id: crypto.randomUUID(),
+    kind: 'sticker',
+    stickerId,
+    _sx: Math.max(0.06, Math.min(0.94, sx)),
+    y: Math.max(0.08, Math.min(0.92, y)),
+    w: 0.16,
+    rot: (Math.random() - 0.5) * 14
+  });
+  await persistSpreadItems(items, currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
+  renderSpreadMedia($('spreadMedia'), currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
+}
+
+function initSidePanel() {
+  $('panelToggleBtn').addEventListener('click', () => {
+    if ($('sidePanel').classList.contains('hidden')) openPanelTab('stickers');
+    else closePanel();
+  });
+  $('stickerBtn').addEventListener('click', () => openPanelTab('stickers'));
+  $('framesBtn').addEventListener('click', () => openPanelTab('frames'));
+  $('spClose').addEventListener('click', closePanel);
+
+  document.querySelectorAll('.sp-tab').forEach(t => {
+    t.addEventListener('click', () => openPanelTab(t.dataset.sptab));
+  });
+
+  // Sticker categories
+  const catsWrap = $('stickerCats');
+  STICKER_CATEGORIES.forEach(cat => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-cat' + (cat === 'All' ? ' active' : '');
+    b.textContent = cat;
+    b.addEventListener('click', () => {
+      activeStickerCat = cat;
+      catsWrap.querySelectorAll('.sp-cat').forEach(c => c.classList.toggle('active', c === b));
+      renderStickerGrid();
+    });
+    catsWrap.appendChild(b);
+  });
+  renderStickerGrid();
+
+  // 22 Cute Photo Frame Cards
+  const fGrid = $('frameGrid');
+  PHOTO_STYLES.forEach(st => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'sp-frame-card' + (st.id === defaultPhotoStyle ? ' active' : '');
+    card.dataset.style = st.id;
+    card.innerHTML = `<div class="sp-frame-preview"><div class="mini-ph frame-${st.id}"></div></div><span>${st.name}</span>`;
+    card.addEventListener('click', () => {
+      defaultPhotoStyle = st.id;
+      highlightFrameCard(st.id);
+      if (currentSpread) {
+        const applied = applyStyleToSelected(st.id, mediaCtx());
+        toast(applied ? `Applied ${st.name}` : `${st.name} set for next photo`);
+      }
+    });
+    fGrid.appendChild(card);
+  });
+
+  // Allow dropping stickers anywhere onto the open book spread
+  const book = $('book');
+  book.addEventListener('dragover', (e) => {
+    if (e.dataTransfer.types.includes('text/sticker-id')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+    }
+  });
+  book.addEventListener('drop', (e) => {
+    const stId = e.dataTransfer.getData('text/sticker-id');
+    if (!stId || !currentSpread) return;
+    e.preventDefault();
+    const rect = $('spreadMedia').getBoundingClientRect();
+    const sx = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    addStickerAt(stId, sx, y);
+  });
+}
+
 /* ---------- UI Controls ---------- */
 function initUIControls() {
   $('prevBtn').addEventListener('click', () => stepSpread(-1));
@@ -205,6 +420,14 @@ function initUIControls() {
       const hand = inkState.tool === 'hand';
       $('pageLeft').classList.toggle('hand-mode', hand);
       $('pageRight').classList.toggle('hand-mode', hand);
+    });
+  });
+
+  // Pen thickness buttons
+  document.querySelectorAll('.sz-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      inkState.size = Number(btn.dataset.size);
+      document.querySelectorAll('.sz-btn').forEach(b => b.classList.toggle('active', b === btn));
     });
   });
 
@@ -236,55 +459,26 @@ function initUIControls() {
   $('addPhotoBtn').addEventListener('click', () => $('photoInput').click());
   $('photoInput').addEventListener('change', async (e) => {
     if (!e.target.files?.length || !currentSpread) return;
-    const style = $('photoStyle').value;
+    const items = getSpreadItems(leftRec, rightRec);
     for (const file of e.target.files) {
       const src = await compressPhotoFile(file);
-      rightRec.media.push({
+      items.push({
         id: crypto.randomUUID(),
         kind: 'photo',
-        style,
+        style: defaultPhotoStyle,
         src,
-        x: 0.5,
+        _sx: 0.72,
         y: 0.45,
         w: 0.46,
-        rot: (Math.random() - 0.5) * 8,
-        caption: 'memories 🐾'
+        rot: (Math.random() - 0.5) * 6,
+        caption: 'memories'
       });
     }
     e.target.value = '';
-    await savePage(currentSpread.rightId, rightRec);
-    renderMediaLayer($('rightMedia'), currentSpread.rightId, rightRec);
-    toast('Photo added! Switch to ✋ to move it');
-  });
-
-  const stickerPop = document.createElement('div');
-  stickerPop.className = 'sticker-pop hidden';
-  STICKERS.forEach(st => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.innerHTML = st.svg;
-    b.title = st.label;
-    b.addEventListener('click', async () => {
-      stickerPop.classList.add('hidden');
-      if (!currentSpread) return;
-      rightRec.media.push({
-        id: crypto.randomUUID(),
-        kind: 'sticker',
-        stickerId: st.id,
-        x: 0.3 + Math.random() * 0.4,
-        y: 0.3 + Math.random() * 0.4,
-        w: 0.16,
-        rot: (Math.random() - 0.5) * 15
-      });
-      await savePage(currentSpread.rightId, rightRec);
-      renderMediaLayer($('rightMedia'), currentSpread.rightId, rightRec);
-    });
-    stickerPop.appendChild(b);
-  });
-  $('stage').appendChild(stickerPop);
-
-  $('stickerBtn').addEventListener('click', () => {
-    stickerPop.classList.toggle('hidden');
+    await persistSpreadItems(items, currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
+    renderSpreadMedia($('spreadMedia'), currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
+    openPanelTab('frames');
+    toast('Photo added — tap to move or restyle');
   });
 
   document.querySelector('.ribbon-navy').addEventListener('click', () => toggleRibbon('navy'));
@@ -295,18 +489,22 @@ function toggleRibbon(name) {
   const saved = state.ribbons[name];
   if (!saved) {
     state.ribbons[name] = { view: state.view, yearlyHalf: state.yearlyHalf, monthIdx: state.monthIdx, weekIdx: state.weekIdx, dailySpreadIdx: state.dailySpreadIdx };
-    toast(`Saved ${name} ribbon here 🎀`);
+    toast(`Saved ${name} ribbon here`);
   } else {
     Object.assign(state, saved);
     renderSpread('next');
-    toast(`Jumped to ${name} ribbon 🎀`);
+    toast(`Jumped to ${name} ribbon`);
   }
   saveCloudSettings({ bookmarks: state.ribbons });
 }
 
 /* ---------- Settings & Backup ---------- */
 $('gearBtn').addEventListener('click', () => $('settings').classList.remove('hidden'));
-function closeSettings() { $('settings').classList.add('hidden'); ['cu', 'cp', 'nu', 'np', 'np2'].forEach(i => $(i).value = ''); $('credMsg').textContent = ''; }
+function closeSettings() {
+  $('settings').classList.add('hidden');
+  ['cu', 'cp', 'nu', 'np', 'np2'].forEach(i => $(i).value = '');
+  $('credMsg').textContent = '';
+}
 $('credCancel').addEventListener('click', closeSettings);
 
 $('exportBtn').addEventListener('click', async () => {
@@ -315,7 +513,7 @@ $('exportBtn').addEventListener('click', async () => {
   a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   a.download = `suhani-hobonichi-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
-  toast('Backup downloaded 💾');
+  toast('Backup downloaded');
 });
 
 $('credForm').addEventListener('submit', async (e) => {
@@ -325,7 +523,7 @@ $('credForm').addEventListener('submit', async (e) => {
   if (!cu.trim() || !cp) { m.textContent = 'Enter your current name and secret word.'; return; }
   if (!nu.trim() && !np) { m.textContent = 'Nothing to change.'; return; }
   if (np && np.length < 6) { m.textContent = 'New secret word needs at least 6 characters.'; return; }
-  if (np && np !== np2) { m.textContent = 'The new secret words don’t match.'; return; }
+  if (np && np !== np2) { m.textContent = 'The new secret words do not match.'; return; }
   const { error: e1 } = await sb.auth.signInWithPassword({ email: await emailFor(cu), password: cp });
   if (e1) { m.textContent = 'Current name or secret word is wrong.'; return; }
   const patch = {};
@@ -333,20 +531,30 @@ $('credForm').addEventListener('submit', async (e) => {
   if (nu.trim()) patch.email = await emailFor(nu);
   const { error } = await sb.auth.updateUser(patch);
   if (error) { m.textContent = 'Could not save: ' + error.message; return; }
-  closeSettings(); toast('Saved 💖');
+  closeSettings();
+  toast('Saved');
 });
 
-/* ---------- Confetti ---------- */
+/* ---------- Subtle Confetti ---------- */
 function confetti() {
-  const c = $('confetti'), ctx = c.getContext('2d'); const dpr = Math.min(devicePixelRatio, 2);
+  const c = $('confetti'), ctx = c.getContext('2d');
+  const dpr = Math.min(devicePixelRatio, 2);
   c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.scale(dpr, dpr);
-  const cols = ['#e8321e', '#f3a6c0', '#e9dfc4', '#2f7f8c', '#c9c23b', '#fff'];
-  const ps = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight * .55, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 4,
-    r: Math.random() * 6 + 3, a: Math.random() * 6, va: (Math.random() - .5) * .4, c: cols[Math.random() * cols.length | 0] }));
+  const cols = ['#c93d2b', '#f3b5c6', '#e8dec3', '#6a8e7a', '#d4af37', '#fff'];
+  const ps = Array.from({ length: 120 }, () => ({
+    x: innerWidth / 2, y: innerHeight * .55,
+    vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
+    r: Math.random() * 5 + 2.5, a: Math.random() * 6, va: (Math.random() - .5) * .35,
+    c: cols[Math.random() * cols.length | 0]
+  }));
   let t = 0;
   (function f() {
     ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ps.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.a += p.va; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore(); });
-    if (++t < 110) requestAnimationFrame(f); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => {
+      p.vy += .34; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore();
+    });
+    if (++t < 105) requestAnimationFrame(f); else ctx.clearRect(0, 0, innerWidth, innerHeight);
   })();
 }

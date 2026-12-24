@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#efe6d3">
-<title>For Suhani 🐈</title>
+<meta name="theme-color" content="#f2ece0">
+<title>For Suhani</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@400;500;600&family=Kalam:wght@300;400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="state-locked">
@@ -22,39 +22,40 @@
   <div id="book" class="book" aria-label="Hobonichi Techo, White Cat House">
     <div class="book-shadow"></div>
 
-    <!-- back cover + red cloth frame (visible around open pages) -->
     <div class="back-board">
       <div class="back-art" style="background-image:url(assets/cover-back-crop.jpg)"></div>
     </div>
 
-    <!-- open inside: red cloth frame + two pages -->
     <div class="inside">
       <div class="cloth"></div>
+      <div class="page-stack stack-left"></div>
+      <div class="page-stack stack-right"></div>
+
       <section class="page page-left" id="pageLeft">
         <div class="page-grid"></div>
         <div class="page-content" id="leftContent"></div>
-        <div class="media-layer" id="leftMedia"></div>
         <canvas class="ink-canvas" id="leftInk"></canvas>
       </section>
       <section class="page page-right" id="pageRight">
         <div class="page-grid"></div>
         <div class="page-content" id="rightContent"></div>
-        <div class="media-layer" id="rightMedia"></div>
         <canvas class="ink-canvas" id="rightInk"></canvas>
       </section>
+
       <div class="gutter"></div>
+
+      <!-- Single shared media overlay spanning BOTH pages so photos/stickers drag across the gutter -->
+      <div class="spread-media-layer" id="spreadMedia"></div>
     </div>
 
-    <!-- ribbons (navy + cream) -->
-    <div class="ribbon ribbon-navy"></div>
-    <div class="ribbon ribbon-cream"></div>
+    <div class="ribbon ribbon-navy" title="Navy ribbon bookmark"></div>
+    <div class="ribbon ribbon-cream" title="Cream ribbon bookmark"></div>
 
-    <!-- front cover: hinged on the spine -->
     <div class="front-cover" id="frontCover">
       <div class="face outside" style="background-image:url(assets/cover-front-crop.jpg)"></div>
       <div class="face inner">
         <div class="pocket"></div>
-        <p class="inner-note">This book belongs to<br><b>Suhani</b> 🐾</p>
+        <p class="inner-note">This book belongs to<br><b>Suhani</b></p>
       </div>
     </div>
   </div>
@@ -62,80 +63,168 @@
   <!-- ===== LOGIN TAG ===== -->
   <section id="tag" class="tag" aria-live="polite">
     <div class="tag-hole"></div>
-    <p class="eyebrow">A little gift, for</p>
+    <p class="eyebrow">A private diary, for</p>
     <h1>Suhani</h1>
-    <p class="sub">Happy Birthday 🎂 &mdash; 28 December</p>
+    <p class="sub">28 December &middot; 2027 Edition</p>
 
     <form id="loginForm" autocomplete="off" novalidate>
       <label>Name
-        <input id="u" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" placeholder="who are you?" required>
+        <input id="u" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="text" placeholder="Enter name" required>
       </label>
       <label>Secret word
-        <input id="p" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="only you know" required>
+        <input id="p" type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Enter secret word" required>
       </label>
-      <button id="go" type="submit" class="btn-main">Open my book</button>
+      <button id="go" type="submit" class="btn-main">Open Book</button>
       <p id="msg" class="msg" role="status"></p>
     </form>
 
     <div id="welcomeBack" class="welcome hidden">
-      <p>Welcome back 🐾</p>
-      <button id="resumeBtn" class="btn-main" type="button">Open my book</button>
-      <button id="lockBtn" class="link" type="button">Not me / lock</button>
+      <p>Welcome back</p>
+      <button id="resumeBtn" class="btn-main" type="button">Open Book</button>
+      <button id="lockBtn" class="link" type="button">Sign out &amp; lock</button>
     </div>
   </section>
 
-  <!-- ===== book toolbar (after opening) ===== -->
+  <!-- ===== Top Bar (refined editorial stationery) ===== -->
   <header id="bar" class="bar hidden">
     <div class="bar-left">
-      <button id="prevBtn" class="icon-btn" title="Previous spread">◀</button>
-      <span id="barDate" class="bar-date"></span>
-      <button id="nextBtn" class="icon-btn" title="Next spread">▶</button>
+      <button id="prevBtn" class="icon-btn" title="Previous spread" aria-label="Previous">
+        <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button id="jumpBtn" class="date-trigger" type="button" title="Jump to any date or page">
+        <span id="barDate" class="bar-date"></span>
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button id="nextBtn" class="icon-btn" title="Next spread" aria-label="Next">
+        <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </div>
+
     <nav class="view-tabs" aria-label="Book sections">
       <button data-view="yearly" class="vtab">Year</button>
       <button data-view="monthly" class="vtab">Month</button>
       <button data-view="weekly" class="vtab">Week</button>
       <button data-view="daily" class="vtab active">Day</button>
     </nav>
+
     <div class="bar-actions">
-      <button id="musicBtn" class="icon-btn" title="3D Music Box">🎵</button>
-      <button id="closeBtn" class="icon-btn" title="Close book">📕</button>
-      <button id="gearBtn" class="icon-btn" title="Settings">⚙️</button>
+      <button id="musicBtn" class="icon-btn" title="Music Box" aria-label="Music Box">
+        <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </button>
+      <button id="panelToggleBtn" class="icon-btn" title="Stickers &amp; Photo Frames" aria-label="Stickers and Frames">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v18"/></svg>
+      </button>
+      <button id="closeBtn" class="icon-btn" title="Close book" aria-label="Close book">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </button>
+      <button id="gearBtn" class="icon-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
   </header>
 
-  <!-- ===== bottom tool dock ===== -->
+  <!-- ===== Jump to Page Popover ===== -->
+  <div id="jumpPop" class="jump-pop hidden" role="dialog" aria-label="Jump to page">
+    <div class="jump-head">
+      <span>Jump to Date</span>
+      <button type="button" id="jumpClose" class="mini-close">×</button>
+    </div>
+    <input type="date" id="jumpDateInput" min="2027-01-01" max="2027-12-31" value="2027-01-01">
+    <div class="jump-quick">
+      <button type="button" id="jumpStartBtn">Jan 1</button>
+      <button type="button" id="jumpBdayBtn">Birthday · Dec 28</button>
+      <button type="button" id="jumpYearBtn">Yearly Index</button>
+    </div>
+    <div class="jump-months" id="jumpMonths"></div>
+  </div>
+
+  <!-- ===== Bottom Tool Dock (Minimal SVG icons + pen thickness) ===== -->
   <footer id="dock" class="dock hidden">
-    <button data-tool="fountain" class="tbtn active" title="Fountain Pen">✒️</button>
-    <button data-tool="gel" class="tbtn" title="Gel Pen">🖊️</button>
-    <button data-tool="pencil" class="tbtn" title="Pencil">✏️</button>
-    <button data-tool="highlighter" class="tbtn" title="Highlighter">🖍️</button>
-    <button data-tool="eraser" class="tbtn" title="Eraser">🧹</button>
-    <button data-tool="hand" class="tbtn" title="Hand / Scroll">✋</button>
+    <button data-tool="fountain" class="tbtn active" title="Fountain Pen">
+      <svg viewBox="0 0 24 24"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+    </button>
+    <button data-tool="gel" class="tbtn" title="Gel Pen">
+      <svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+    </button>
+    <button data-tool="pencil" class="tbtn" title="Pencil">
+      <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </button>
+    <button data-tool="highlighter" class="tbtn" title="Highlighter">
+      <svg viewBox="0 0 24 24"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+    </button>
+    <button data-tool="eraser" class="tbtn" title="Eraser">
+      <svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+    </button>
+    <button data-tool="hand" class="tbtn" title="Hand / Move">
+      <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+    </button>
+
+    <span class="dock-sep"></span>
+
+    <div class="thickness-group" title="Pen thickness">
+      <button type="button" class="sz-btn" data-size="1.2" aria-label="Fine"><span style="width:4px;height:4px"></span></button>
+      <button type="button" class="sz-btn active" data-size="2.0" aria-label="Medium"><span style="width:7px;height:7px"></span></button>
+      <button type="button" class="sz-btn" data-size="3.4" aria-label="Bold"><span style="width:10px;height:10px"></span></button>
+      <button type="button" class="sz-btn" data-size="5.2" aria-label="Marker"><span style="width:14px;height:14px"></span></button>
+    </div>
+
     <span class="dock-sep"></span>
     <div id="colorSwatches" class="swatches"></div>
     <span class="dock-sep"></span>
-    <button id="undoBtn" class="tbtn" title="Undo">↩️</button>
-    <button id="redoBtn" class="tbtn" title="Redo">↪️</button>
+
+    <button id="undoBtn" class="tbtn" title="Undo">
+      <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+    </button>
+    <button id="redoBtn" class="tbtn" title="Redo">
+      <svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+    </button>
+
     <span class="dock-sep"></span>
-    <select id="photoStyle" class="style-sel" title="Photo frame style">
-      <option value="polaroid">Polaroid</option>
-      <option value="washi">Washi Tape</option>
-      <option value="stamp">Stamp</option>
-      <option value="scalloped">Scalloped</option>
-      <option value="free">Free</option>
-    </select>
-    <button id="addPhotoBtn" class="tbtn" title="Add Photo">📷</button>
+
+    <button id="addPhotoBtn" class="tbtn" title="Upload Photo">
+      <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
     <input id="photoInput" type="file" accept="image/*" multiple class="hidden">
-    <button id="stickerBtn" class="tbtn" title="Add Sticker">🐾</button>
+
+    <button id="framesBtn" class="tbtn" title="Photo Frames (22)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+    </button>
+    <button id="stickerBtn" class="tbtn" title="Stickers (54)">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </button>
   </footer>
+
+  <!-- ===== Right-Hand Studio Panel (54 Stickers & 22 Photo Frames, Drag & Drop) ===== -->
+  <aside id="sidePanel" class="side-panel hidden" aria-label="Stickers and Photo Frames">
+    <div class="sp-head">
+      <div class="sp-tabs">
+        <button type="button" class="sp-tab active" data-sptab="stickers">Stickers <span>54</span></button>
+        <button type="button" class="sp-tab" data-sptab="frames">Frames <span>22</span></button>
+      </div>
+      <button type="button" id="spClose" class="mini-close" aria-label="Close panel">×</button>
+    </div>
+
+    <div id="spStickersPane" class="sp-pane">
+      <div id="stickerCats" class="sp-cats"></div>
+      <p class="sp-tip">Drag onto any page, or tap to add</p>
+      <div id="stickerGrid" class="sp-sticker-grid"></div>
+    </div>
+
+    <div id="spFramesPane" class="sp-pane hidden">
+      <p class="sp-tip">Tap a frame to style the selected photo (or next upload)</p>
+      <div id="frameGrid" class="sp-frame-grid"></div>
+    </div>
+  </aside>
 
   <!-- ===== 3D Music Box Modal ===== -->
   <div id="mboxModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card mbox-card">
       <div class="mbox-top">
-        <h2>🎵 Music Box</h2>
-        <button id="mboxClose" class="icon-btn" type="button">✕</button>
+        <div>
+          <h2>Music Box</h2>
+          <p class="mbox-sub">Drag the brass crank on the right to wind &amp; play</p>
+        </div>
+        <button id="mboxClose" class="icon-btn" type="button" aria-label="Close">×</button>
       </div>
       <div id="mboxCanvasWrap" class="mbox-canvas"></div>
       <div class="song-list">
@@ -144,10 +233,13 @@
         <button type="button" class="song-card"><b>Spy x Family</b><small>Theme Song</small></button>
       </div>
       <div class="mbox-controls">
-        <button id="mboxPlay" type="button" class="btn-main small">▶ Play</button>
-        <input id="mboxSeek" type="range" min="0" max="100" value="0">
+        <button id="mboxPlay" type="button" class="btn-main small">Play</button>
+        <div class="seek-wrap">
+          <div class="seek-track"><div id="mboxSeekFill" class="seek-fill"></div></div>
+          <input id="mboxSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+        </div>
         <span id="mboxTime" class="mbox-time">0:00 / 0:00</span>
-        <button id="mboxMute" type="button" class="btn-ghost">🔊 Sound</button>
+        <button id="mboxMute" type="button" class="btn-ghost">Sound</button>
       </div>
     </div>
   </div>
@@ -156,11 +248,11 @@
   <div id="toast" class="toast"></div>
 </main>
 
-<!-- ===== settings modal ===== -->
+<!-- ===== Settings Modal ===== -->
 <div id="settings" class="modal hidden" role="dialog" aria-modal="true">
   <div class="modal-card">
     <h2>Settings</h2>
-    <p class="hint">Change how you open your book.</p>
+    <p class="hint">Change how you open your book, or save a backup.</p>
     <form id="credForm" autocomplete="off">
       <label>Current name<input id="cu" type="password" autocomplete="off" autocapitalize="none"></label>
       <label>Current secret word<input id="cp" type="password" autocomplete="new-password" autocapitalize="none"></label>
@@ -170,7 +262,7 @@
       <label>Repeat new secret word<input id="np2" type="password" autocomplete="new-password" autocapitalize="none"></label>
       <p id="credMsg" class="msg"></p>
       <div class="row">
-        <button type="button" id="exportBtn" class="btn-ghost">💾 Export Backup</button>
+        <button type="button" id="exportBtn" class="btn-ghost">Export Backup</button>
         <button type="button" id="credCancel" class="btn-ghost">Cancel</button>
         <button type="submit" class="btn-main small">Save</button>
       </div>
