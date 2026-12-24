@@ -38,7 +38,9 @@ input{-webkit-user-select:text;user-select:text}
 
 .back-board{position:absolute;inset:0;border-radius:calc(var(--mm)*2.5);background:var(--red);box-shadow:0 18px 40px rgba(60,20,10,.28),0 2px 0 rgba(0,0,0,.15)}
 .back-art{position:absolute;left:0;top:0;width:50%;height:100%;background-size:cover;background-position:center;border-radius:calc(var(--mm)*2.5) 0 0 calc(var(--mm)*2.5);opacity:0}
-.inside{position:absolute;inset:0;opacity:1}
+.inside{position:absolute;inset:0;opacity:1;z-index:2}
+.state-open .inside{z-index:6}
+.state-open .front-cover{z-index:3;pointer-events:none}
 .cloth{position:absolute;inset:0;border-radius:calc(var(--mm)*2.5);
   background:
    repeating-linear-gradient(45deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px),
@@ -84,7 +86,7 @@ input{-webkit-user-select:text;user-select:text}
 .pocket{position:absolute;left:calc(var(--frame)*1.2);right:calc(var(--frame)*.8);bottom:calc(var(--frame)*1.2);height:34%;border-radius:calc(var(--mm)*2);
   background:linear-gradient(#cfe3d3,#b9d3c0);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 1px 0 rgba(255,255,255,.4)}
 .pocket::after{content:"";position:absolute;inset:calc(var(--mm)*1);border:1px dashed rgba(255,255,255,.7);border-radius:calc(var(--mm)*1.5)}
-.inner-note{position:absolute;top:12%;left:0;right:0;text-align:center;font-family:Kalam,cursive;color:#ffe9cf;font-size:calc(var(--mm)*4);line-height:1.4;margin:0;transform:scaleX(-1)}
+.inner-note{position:absolute;top:12%;left:0;right:0;text-align:center;font-family:Kalam,cursive;color:#ffe9cf;font-size:calc(var(--mm)*4);line-height:1.4;margin:0}
 
 /* ===== Login tag ===== */
 .tag{position:absolute;right:calc(env(safe-area-inset-right) + 5vw);top:50%;transform:translateY(-50%);width:min(38vw,430px);min-width:300px;padding:34px 34px 30px;
@@ -150,10 +152,10 @@ hr{border:0;border-top:1px dashed #cfc6b3;margin:18px 0 4px}
 .sticker-box{width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
 
 /* ===== Page Turn Animation ===== */
-.page.turn-next{animation:turnNext .45s var(--ease)}
-.page.turn-prev{animation:turnPrev .45s var(--ease)}
-@keyframes turnNext{0%{transform:perspective(1400px) rotateY(-14deg);opacity:.6}100%{transform:perspective(1400px) rotateY(0);opacity:1}}
-@keyframes turnPrev{0%{transform:perspective(1400px) rotateY(14deg);opacity:.6}100%{transform:perspective(1400px) rotateY(0);opacity:1}}
+.page.turn-next{transform-origin:left center;animation:turnNext .55s var(--ease)}
+.page.turn-prev{transform-origin:right center;animation:turnPrev .55s var(--ease)}
+@keyframes turnNext{0%{transform:perspective(1800px) rotateY(42deg);box-shadow:-12px 0 28px rgba(0,0,0,.22);opacity:.75}100%{transform:perspective(1800px) rotateY(0);box-shadow:none;opacity:1}}
+@keyframes turnPrev{0%{transform:perspective(1800px) rotateY(-42deg);box-shadow:12px 0 28px rgba(0,0,0,.22);opacity:.75}100%{transform:perspective(1800px) rotateY(0);box-shadow:none;opacity:1}}
 
 /* ===== Inside Page Templates (Hobonichi A6 Original Sage-Green) ===== */
 .page-content{padding:calc(var(--mm)*4);font-family:Inter,sans-serif;color:#4a5a50;pointer-events:auto}

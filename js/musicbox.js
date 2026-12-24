@@ -26,8 +26,10 @@ export function initMusicBox(onMuteChange) {
 
   let actx = null, analyser = null, freqData = null, sourceNode = null;
   let threeReady = false;
-  let scene, camera, renderer, controls, lidPivot, cylinder, ballerina, tines = [];
+  let scene, camera, renderer, controls, lidPivot, cylinder, ballerina, crankGroup, tines = [];
   let isOpen = false;
+  let crankAngle = 0;
+  let crankActivity = 0; // > 0 while cranking or playing
 
   function ensureAnalyser() {
     if (actx) return;
@@ -114,6 +116,45 @@ export function initMusicBox(onMuteChange) {
     ballerina.add(body, head);
     scene.add(ballerina);
 
+    // Brass crank on the right side
+    crankGroup = new THREE.Group();
+    crankGroup.position.set(1.22, 0.05, 0);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.32, 12), brass);
+    shaft.rotation.z = Math.PI / 2;
+    shaft.position.x = 0.14;
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.45, 0.06), brass);
+    arm.position.set(0.3, 0.2, 0);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), brass);
+    knob.position.set(0.38, 0.42, 0);
+    crankGroup.add(shaft, arm, knob);
+    scene.add(crankGroup);
+
+    // Dragging on the right side of the canvas cranks the music box
+    let cranking = false, lastY = 0;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (e.clientX - rect.left > rect.width * 0.62) {
+        cranking = true;
+        lastY = e.clientY;
+        controls.enabled = false;
+        if (audio.paused) togglePlay(true);
+      }
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!cranking) return;
+      const dy = e.clientY - lastY;
+      lastY = e.clientY;
+      crankAngle += dy * 0.08;
+      crankActivity = 25;
+      if (audio.paused) togglePlay(true);
+    });
+    window.addEventListener('pointerup', () => {
+      if (cranking) {
+        cranking = false;
+        controls.enabled = true;
+      }
+    });
+
     function animate() {
       requestAnimationFrame(animate);
       const playing = !audio.paused;
@@ -123,7 +164,11 @@ export function initMusicBox(onMuteChange) {
       if (playing) {
         cylinder.rotation.x += 0.025;
         ballerina.rotation.y += 0.035;
+        crankAngle += 0.04;
+      } else if (crankActivity > 0) {
+        crankActivity--;
       }
+      crankGroup.rotation.x = crankAngle;
 
       if (analyser && playing) {
         analyser.getByteFrequencyData(freqData);
