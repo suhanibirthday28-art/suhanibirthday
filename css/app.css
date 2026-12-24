@@ -81,7 +81,10 @@ body.panel-open #stage{padding-right:308px}
   position:absolute;inset:0;border-radius:calc(var(--mm)*2.2);
   background:var(--red);
   box-shadow:0 20px 48px rgba(48,24,12,.22), 0 1px 0 rgba(0,0,0,.12);
+  transition:opacity .25s ease;
 }
+.state-locked .back-board,.state-welcome .back-board{opacity:0;pointer-events:none}
+.state-locked .book-shadow,.state-welcome .book-shadow{left:50%;right:2%}
 .back-art{
   position:absolute;left:0;top:0;width:50%;height:100%;
   background-size:cover;background-position:center;opacity:0;
