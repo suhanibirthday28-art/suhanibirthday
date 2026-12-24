@@ -45,7 +45,7 @@ function makeNameplateTexture() {
   ctx.font = 'italic 600 44px "Cormorant Garamond", Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('For Suhani  •  2027', 256, 66);
+  ctx.fillText('For Suhani', 256, 66);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -112,8 +112,8 @@ export function initMusicBox(onMuteChange) {
     const h = canvasWrap.clientHeight || 300;
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(35, w / h, 0.1, 100);
-    camera.position.set(1.85, 2.35, 4.1);
+    camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+    camera.position.set(2.35, 3.05, 6.2);
 
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -128,10 +128,10 @@ export function initMusicBox(onMuteChange) {
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enablePan = false;
-    controls.minDistance = 2.6;
-    controls.maxDistance = 6.5;
+    controls.minDistance = 3.2;
+    controls.maxDistance = 9.0;
     controls.maxPolarAngle = Math.PI * 0.48;
-    controls.target.set(0.08, 0.25, 0);
+    controls.target.set(0.08, 0.42, 0);
 
     // Warm studio lighting
     scene.add(new THREE.HemisphereLight(0xfff7ea, 0x80604a, 0.9));
@@ -182,23 +182,23 @@ export function initMusicBox(onMuteChange) {
     bottom.receiveShadow = true;
     box.add(bottom);
 
-    const wallF = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.66, 0.14), woodMat);
-    wallF.position.set(0, 0.13, 0.83);
+    const wallF = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.88, 0.14), woodMat);
+    wallF.position.set(0, 0.24, 0.83);
     wallF.castShadow = true;
     box.add(wallF);
 
-    const wallB = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.66, 0.14), woodMat);
-    wallB.position.set(0, 0.13, -0.83);
+    const wallB = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.88, 0.14), woodMat);
+    wallB.position.set(0, 0.24, -0.83);
     wallB.castShadow = true;
     box.add(wallB);
 
-    const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.66, 1.54), woodMat);
-    wallL.position.set(-1.18, 0.13, 0);
+    const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 1.54), woodMat);
+    wallL.position.set(-1.18, 0.24, 0);
     wallL.castShadow = true;
     box.add(wallL);
 
-    const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.66, 1.54), woodMat);
-    wallR.position.set(1.18, 0.13, 0);
+    const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 1.54), woodMat);
+    wallR.position.set(1.18, 0.24, 0);
     wallR.castShadow = true;
     box.add(wallR);
 
@@ -207,7 +207,7 @@ export function initMusicBox(onMuteChange) {
     trimBand.position.y = -0.19;
     box.add(trimBand);
     const lipTrim = new THREE.Mesh(new THREE.BoxGeometry(2.53, 0.03, 1.83), brassMat);
-    lipTrim.position.y = 0.45;
+    lipTrim.position.y = 0.67;
     box.add(lipTrim);
 
     // Engraved brass nameplate on front
@@ -215,19 +215,19 @@ export function initMusicBox(onMuteChange) {
       new THREE.PlaneGeometry(1.12, 0.28),
       new THREE.MeshStandardMaterial({ map: makeNameplateTexture(), roughness: 0.28, metalness: 0.72 })
     );
-    plate.position.set(0, 0.12, 0.905);
+    plate.position.set(0, 0.22, 0.905);
     box.add(plate);
 
     // Front brass clasp base
     const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.05), brassMat);
-    clasp.position.set(0, 0.36, 0.91);
+    clasp.position.set(0, 0.57, 0.91);
     box.add(clasp);
 
     // Brass back hinges
     for (const hx of [-0.7, 0.7]) {
       const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 12), brassMat);
       hinge.rotation.z = Math.PI / 2;
-      hinge.position.set(hx, 0.46, -0.905);
+      hinge.position.set(hx, 0.68, -0.905);
       box.add(hinge);
     }
 
@@ -237,9 +237,9 @@ export function initMusicBox(onMuteChange) {
     bed.receiveShadow = true;
     box.add(bed);
 
-    // Hinged domed lid
+    // Hinged domed lid (sits cleanly ABOVE ballerina head when closed!)
     lidPivot = new THREE.Group();
-    lidPivot.position.set(0, 0.47, -0.9);
+    lidPivot.position.set(0, 0.69, -0.9);
     const lidMain = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.8), woodMat);
     lidMain.position.set(0, 0.08, 0.9);
     lidMain.castShadow = true;
@@ -304,6 +304,7 @@ export function initMusicBox(onMuteChange) {
 
     ballerina = new THREE.Group();
     ballerina.position.set(0.66, 0.28, 0.08);
+    ballerina.scale.setScalar(0.56);
     const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf4a8bc, roughness: 0.4 });
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfffaf6, roughness: 0.3 });
     const tutu = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 20), pinkMat);

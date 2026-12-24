@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { initSync, loadPage, savePage, saveCloudSettings, loadCloudSettings, pullCloudPages, exportBackupJSON } from './db.js';
 import { getSpreadSpec, renderPageHTML } from './pages.js';
 import { INK_COLORS, inkState, attachInkCanvas, undoPage, redoPage } from './ink.js';
-import { STICKER_CATEGORIES, STICKERS, PHOTO_STYLES } from './catalog.js';
+import { STICKER_CATEGORIES, FRAME_CATEGORIES, STICKERS, PHOTO_STYLES } from './catalog.js';
 import {
   compressPhotoFile, renderSpreadMedia, getSpreadItems,
   persistSpreadItems, applyStyleToSelected, setOnMediaSelect, clearMediaSelection
@@ -38,6 +38,7 @@ let leftInkCtrl = null;
 let rightInkCtrl = null;
 let defaultPhotoStyle = 'polaroid-pink';
 let activeStickerCat = 'All';
+let activeFrameCat = 'All';
 
 /* ---------- Helpers ---------- */
 async function sha256hex(s) {
@@ -168,15 +169,19 @@ async function unlock() {
   toast(isBday ? 'Happy Birthday, Suhani' : 'Welcome back');
 }
 
-$('closeBtn').addEventListener('click', () => {
+$('closeBtn').addEventListener('click', async () => {
+  await sb.auth.signOut();
   body.classList.remove('panel-open');
   $('sidePanel').classList.add('hidden');
-  setState('welcome');
   $('bar').classList.add('hidden');
   $('dock').classList.add('hidden');
   $('jumpPop').classList.add('hidden');
-  $('loginForm').classList.add('hidden');
-  $('welcomeBack').classList.remove('hidden');
+  $('welcomeBack').classList.add('hidden');
+  $('loginForm').classList.remove('hidden');
+  $('u').value = '';
+  $('p').value = '';
+  $('msg').textContent = '';
+  setState('locked');
 });
 
 /* ---------- Spread Rendering ---------- */
@@ -363,24 +368,51 @@ function initSidePanel() {
   });
   renderStickerGrid();
 
-  // 22 Cute Photo Frame Cards
-  const fGrid = $('frameGrid');
-  PHOTO_STYLES.forEach(st => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'sp-frame-card' + (st.id === defaultPhotoStyle ? ' active' : '');
-    card.dataset.style = st.id;
-    card.innerHTML = `<div class="sp-frame-preview"><div class="mini-ph frame-${st.id}"></div></div><span>${st.name}</span>`;
-    card.addEventListener('click', () => {
-      defaultPhotoStyle = st.id;
-      highlightFrameCard(st.id);
-      if (currentSpread) {
-        const applied = applyStyleToSelected(st.id, mediaCtx());
-        toast(applied ? `Applied ${st.name}` : `${st.name} set for next photo`);
-      }
+  // 100 Cute Photo Frame Cards with theme filters
+  if ($('stickerCount')) $('stickerCount').textContent = STICKERS.length;
+  if ($('frameCount')) $('frameCount').textContent = PHOTO_STYLES.length;
+
+  function renderFrameGrid() {
+    const fGrid = $('frameGrid');
+    fGrid.innerHTML = '';
+    const list = activeFrameCat === 'All'
+      ? PHOTO_STYLES
+      : PHOTO_STYLES.filter(st => st.theme === activeFrameCat);
+    list.forEach(st => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'sp-frame-card' + (st.id === defaultPhotoStyle ? ' active' : '');
+      card.dataset.style = st.id;
+      const inline = st.css
+        ? `background:${st.css.bg};border:${st.css.border};border-radius:${st.css.radius};padding:4px;`
+        : '';
+      card.innerHTML = `<div class="sp-frame-preview"><div class="mini-ph frame-${st.id}" style="${inline}"></div></div><span>${st.name}</span>`;
+      card.addEventListener('click', () => {
+        defaultPhotoStyle = st.id;
+        highlightFrameCard(st.id);
+        if (currentSpread) {
+          const applied = applyStyleToSelected(st.id, mediaCtx());
+          toast(applied ? `Applied ${st.name}` : `${st.name} set for next photo`);
+        }
+      });
+      fGrid.appendChild(card);
     });
-    fGrid.appendChild(card);
+  }
+
+  const fCatsWrap = $('frameCats');
+  FRAME_CATEGORIES.forEach(cat => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-cat' + (cat === 'All' ? ' active' : '');
+    b.textContent = cat;
+    b.addEventListener('click', () => {
+      activeFrameCat = cat;
+      fCatsWrap.querySelectorAll('.sp-cat').forEach(c => c.classList.toggle('active', c === b));
+      renderFrameGrid();
+    });
+    fCatsWrap.appendChild(b);
   });
+  renderFrameGrid();
 
   // Allow dropping stickers anywhere onto the open book spread
   const book = $('book');

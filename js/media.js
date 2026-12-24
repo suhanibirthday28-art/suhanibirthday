@@ -107,6 +107,13 @@ export function renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec) {
 
     const el = document.createElement('div');
     el.className = `media-item ${isSticker ? 'media-sticker' : 'frame-' + styleId}${isSel ? ' is-selected' : ''}`;
+    if (!isSticker && meta.css) {
+      el.style.background = meta.css.bg;
+      el.style.border = meta.css.border;
+      el.style.borderRadius = meta.css.radius;
+      el.style.padding = meta.css.pad;
+      el.style.boxShadow = '0 4px 12px rgba(48,30,20,.16)';
+    }
     el.style.left = (item._sx * 100) + '%';
     el.style.top = (item.y * 100) + '%';
     // Width is relative to the full spread (half of single-page width)

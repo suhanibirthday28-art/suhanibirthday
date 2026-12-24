@@ -87,8 +87,9 @@ body.panel-open #stage{padding-right:308px}
   background-size:cover;background-position:center;opacity:0;
   border-radius:calc(var(--mm)*2.2) 0 0 calc(var(--mm)*2.2);
 }
-.inside{position:absolute;inset:0;z-index:2}
-.state-open .inside{z-index:6}
+.inside{position:absolute;inset:0;z-index:2;transition:opacity .25s ease}
+.state-locked .inside,.state-welcome .inside{opacity:0;pointer-events:none}
+.state-open .inside{z-index:6;opacity:1}
 .state-open .front-cover{z-index:3;pointer-events:none}
 
 .cloth{
@@ -362,11 +363,34 @@ input:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(201,61,43,.1)}
 }
 .frame-free .frame-img-wrap img{border-radius:6px;box-shadow:0 3px 10px rgba(40,26,16,.14)}
 
-/* ===== Page Turn Animation ===== */
-.page.turn-next{transform-origin:left center;animation:turnNext .5s var(--ease)}
-.page.turn-prev{transform-origin:right center;animation:turnPrev .5s var(--ease)}
-@keyframes turnNext{0%{transform:perspective(1800px) rotateY(32deg);opacity:.78}100%{transform:perspective(1800px) rotateY(0);opacity:1}}
-@keyframes turnPrev{0%{transform:perspective(1800px) rotateY(-32deg);opacity:.78}100%{transform:perspective(1800px) rotateY(0);opacity:1}}
+/* ===== Real 3D Paper Leaf Page Turn ===== */
+.turn-leaf{
+  position:absolute;top:var(--frame);width:var(--W);height:var(--H);
+  transform-style:preserve-3d;z-index:12;pointer-events:none;
+}
+.turn-leaf .leaf-front,.turn-leaf .leaf-back{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  background:linear-gradient(90deg,#f2eee4,#fdfcf8 12%,#fdfcf8 88%,#ece6d8);
+  box-shadow:0 12px 32px rgba(48,32,20,.18);
+}
+.turn-leaf .leaf-back{transform:rotateY(180deg)}
+.leaf-next{left:calc(var(--frame) + var(--W));transform-origin:left center;animation:leafFlipNext .6s cubic-bezier(.25,.7,.25,1) forwards}
+.leaf-prev{left:var(--frame);transform-origin:right center;animation:leafFlipPrev .6s cubic-bezier(.25,.7,.25,1) forwards}
+@keyframes leafFlipNext{
+  0%{transform:perspective(2200px) rotateY(0deg)}
+  100%{transform:perspective(2200px) rotateY(-180deg)}
+}
+@keyframes leafFlipPrev{
+  0%{transform:perspective(2200px) rotateY(0deg)}
+  100%{transform:perspective(2200px) rotateY(180deg)}
+}
+.turn-shadow{
+  position:absolute;top:var(--frame);width:var(--W);height:var(--H);
+  z-index:11;pointer-events:none;animation:turnFade .6s ease forwards;
+}
+.sh-next{left:calc(var(--frame) + var(--W));background:linear-gradient(90deg,rgba(40,28,16,.22),transparent 65%)}
+.sh-prev{left:var(--frame);background:linear-gradient(270deg,rgba(40,28,16,.22),transparent 65%)}
+@keyframes turnFade{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
 
 /* ===== Inside Page Templates (Hobonichi A6 Original Sage) ===== */
 .tpl-daily{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between}
@@ -539,8 +563,8 @@ body.panel-open .dock{left:calc(50% - 150px)}
 }
 .sp-tab span{opacity:.65;font-size:11px;margin-left:2px}
 .sp-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.sp-pane{display:flex;flex-direction:column;flex:1;min-height:0}
-.sp-cats{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.sp-pane{display:flex;flex-direction:column;flex:1;min-height:0;overflow-x:hidden}
+.sp-cats{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;overflow-x:hidden}
 .sp-cat{
   border:1px solid var(--line);background:#fff;border-radius:999px;
   padding:4px 9px;font:500 11px Inter,sans-serif;color:var(--muted);cursor:pointer;
@@ -548,8 +572,8 @@ body.panel-open .dock{left:calc(50% - 150px)}
 .sp-cat.active{background:var(--pink);border-color:#e597ad;color:#6e2438}
 .sp-tip{margin:2px 0 8px;font-size:11px;color:var(--muted)}
 .sp-sticker-grid{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:7px;
-  overflow-y:auto;padding-right:2px;flex:1;align-content:start;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+  overflow-y:auto;overflow-x:hidden;padding-right:2px;flex:1;align-content:start;
 }
 .sp-sticker-btn{
   aspect-ratio:1;border:1px solid var(--line);background:#fff;border-radius:10px;
@@ -559,8 +583,8 @@ body.panel-open .dock{left:calc(50% - 150px)}
 .sp-sticker-btn svg{width:100%;height:100%;pointer-events:none}
 
 .sp-frame-grid{
-  display:grid;grid-template-columns:repeat(2,1fr);gap:9px;
-  overflow-y:auto;padding-right:2px;flex:1;align-content:start;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+  overflow-y:auto;overflow-x:hidden;padding-right:2px;flex:1;align-content:start;
 }
 .sp-frame-card{
   border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px 7px;

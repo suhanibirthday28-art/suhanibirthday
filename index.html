@@ -198,8 +198,8 @@
   <aside id="sidePanel" class="side-panel hidden" aria-label="Stickers and Photo Frames">
     <div class="sp-head">
       <div class="sp-tabs">
-        <button type="button" class="sp-tab active" data-sptab="stickers">Stickers <span>54</span></button>
-        <button type="button" class="sp-tab" data-sptab="frames">Frames <span>22</span></button>
+        <button type="button" class="sp-tab active" data-sptab="stickers">Stickers <span id="stickerCount">100</span></button>
+        <button type="button" class="sp-tab" data-sptab="frames">Frames <span id="frameCount">100</span></button>
       </div>
       <button type="button" id="spClose" class="mini-close" aria-label="Close panel">×</button>
     </div>
@@ -211,6 +211,7 @@
     </div>
 
     <div id="spFramesPane" class="sp-pane hidden">
+      <div id="frameCats" class="sp-cats"></div>
       <p class="sp-tip">Tap a frame to style the selected photo (or next upload)</p>
       <div id="frameGrid" class="sp-frame-grid"></div>
     </div>

@@ -1,9 +1,13 @@
-// 54 cute curated stickers for Suhani's Hobonichi (drag-and-drop or tap to add)
+// 100 cute curated stickers (54 original pink/coquette + 46 Japanese/Indian/American/European)
+// & 100 photo frames (22 original + 78 themed across Pink/Japanese/Indian/American/European).
+import { WORLD_STICKERS, WORLD_FRAMES } from './catalog-world.js';
+
 const s = (inner, bg = '') => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">${bg}${inner}</svg>`;
 
-export const STICKER_CATEGORIES = ['All', 'Cats', 'Pink', 'Tea & Treats', 'Nature', 'Sparkles'];
+export const STICKER_CATEGORIES = ['All', 'Cats', 'Pink', 'Tea & Treats', 'Nature', 'Sparkles', 'Japanese', 'Indian', 'American', 'European'];
+export const FRAME_CATEGORIES = ['All', 'Pink', 'Japanese', 'Indian', 'American', 'European'];
 
-export const STICKERS = [
+const BASE_STICKERS = [
   // --- CATS (10) ---
   { id: 'cat-white', cat: 'Cats', label: 'White Cat', svg: s('<circle cx="32" cy="36" r="18" fill="#fff" stroke="#3a2f2a" stroke-width="2"/><path d="M16 25 L15 10 L27 20 Z" fill="#fff" stroke="#3a2f2a" stroke-width="2" stroke-linejoin="round"/><path d="M48 25 L49 10 L37 20 Z" fill="#fff" stroke="#3a2f2a" stroke-width="2" stroke-linejoin="round"/><path d="M18 22 L18 14 L24 19 Z" fill="#f7c4d0"/><path d="M46 22 L46 14 L40 19 Z" fill="#f7c4d0"/><circle cx="25" cy="35" r="2.2" fill="#3a2f2a"/><circle cx="39" cy="35" r="2.2" fill="#3a2f2a"/><ellipse cx="21" cy="40" rx="3.5" ry="2" fill="#f8c8d4" opacity=".8"/><ellipse cx="43" cy="40" rx="3.5" ry="2" fill="#f8c8d4" opacity=".8"/><path d="M29 39 Q32 42 35 39" fill="none" stroke="#c84231" stroke-width="1.8" stroke-linecap="round"/>') },
   { id: 'cat-sleepy', cat: 'Cats', label: 'Sleepy Cat', svg: s('<ellipse cx="32" cy="40" rx="22" ry="14" fill="#fff" stroke="#3a2f2a" stroke-width="2"/><path d="M14 34 L16 21 L25 29 Z" fill="#fff" stroke="#3a2f2a" stroke-width="2"/><path d="M50 34 L48 21 L39 29 Z" fill="#fff" stroke="#3a2f2a" stroke-width="2"/><path d="M22 39 Q26 42 29 39" fill="none" stroke="#3a2f2a" stroke-width="2" stroke-linecap="round"/><path d="M35 39 Q38 42 42 39" fill="none" stroke="#3a2f2a" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="42" r="1.5" fill="#e58ca0"/><text x="45" y="19" font-size="11" fill="#8fa399" font-family="serif" font-style="italic">z</text><text x="51" y="13" font-size="8" fill="#8fa399" font-family="serif" font-style="italic">z</text>') },
@@ -69,28 +73,32 @@ export const STICKERS = [
   { id: 'stamp-bday', cat: 'Sparkles', label: 'Dec 28', svg: s('<rect x="6" y="16" width="52" height="32" rx="6" fill="#fff0f4" stroke="#c84231" stroke-width="2"/><text x="32" y="30" text-anchor="middle" font-size="8.5" font-weight="700" fill="#c84231" font-family="sans-serif">HAPPY BDAY</text><text x="32" y="42" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8f3d52" font-family="serif">DEC 28</text>') }
 ];
 
-// 22 cute photo frame styles (heavy on soft pink, coquette, and Japanese stationery)
-export const PHOTO_STYLES = [
-  { id: 'polaroid', name: 'Cream Polaroid', caption: true },
-  { id: 'polaroid-pink', name: 'Blush Polaroid', caption: true },
-  { id: 'polaroid-cherry', name: 'Cherry Check', caption: true },
-  { id: 'polaroid-bows', name: 'Coquette Bows', caption: true },
-  { id: 'washi-pink', name: 'Pink Washi', caption: false },
-  { id: 'washi-floral', name: 'Floral Washi', caption: false },
-  { id: 'washi-mint', name: 'Sage Washi', caption: false },
-  { id: 'washi-corners', name: 'Corner Tapes', caption: false },
-  { id: 'stamp', name: 'Vintage Stamp', caption: false },
-  { id: 'stamp-pink', name: 'Pink Airmail', caption: false },
-  { id: 'scalloped', name: 'Pink Lace', caption: false },
-  { id: 'scalloped-cream', name: 'Cream Doily', caption: false },
-  { id: 'arch', name: 'Dollhouse Arch', caption: false },
-  { id: 'heart-frame', name: 'Sweetheart', caption: false },
-  { id: 'filmstrip', name: '35mm Film', caption: false },
-  { id: 'ticket', name: 'Cinema Ticket', caption: false },
-  { id: 'notebook', name: 'Torn Grid', caption: false },
-  { id: 'ribbon-bow', name: 'Satin Bow Top', caption: false },
-  { id: 'sparkle-aura', name: 'Pink Glow', caption: false },
-  { id: 'double-stitch', name: 'Stitched Red', caption: false },
-  { id: 'checkered', name: 'Picnic Check', caption: false },
-  { id: 'free', name: 'Soft Minimal', caption: false }
+export const STICKERS = [...BASE_STICKERS, ...WORLD_STICKERS];
+
+// 22 original cute photo frame styles + 78 new themed frames = 100 total
+const BASE_FRAMES = [
+  { id: 'polaroid', theme: 'Pink', name: 'Cream Polaroid', caption: true },
+  { id: 'polaroid-pink', theme: 'Pink', name: 'Blush Polaroid', caption: true },
+  { id: 'polaroid-cherry', theme: 'Pink', name: 'Cherry Check', caption: true },
+  { id: 'polaroid-bows', theme: 'Pink', name: 'Coquette Bows', caption: true },
+  { id: 'washi-pink', theme: 'Pink', name: 'Pink Washi', caption: false },
+  { id: 'washi-floral', theme: 'Pink', name: 'Floral Washi', caption: false },
+  { id: 'washi-mint', theme: 'Japanese', name: 'Sage Washi', caption: false },
+  { id: 'washi-corners', theme: 'Pink', name: 'Corner Tapes', caption: false },
+  { id: 'stamp', theme: 'European', name: 'Vintage Stamp', caption: false },
+  { id: 'stamp-pink', theme: 'Pink', name: 'Pink Airmail', caption: false },
+  { id: 'scalloped', theme: 'Pink', name: 'Pink Lace', caption: false },
+  { id: 'scalloped-cream', theme: 'European', name: 'Cream Doily', caption: false },
+  { id: 'arch', theme: 'European', name: 'Dollhouse Arch', caption: false },
+  { id: 'heart-frame', theme: 'Pink', name: 'Sweetheart', caption: false },
+  { id: 'filmstrip', theme: 'American', name: '35mm Film', caption: false },
+  { id: 'ticket', theme: 'American', name: 'Cinema Ticket', caption: false },
+  { id: 'notebook', theme: 'Japanese', name: 'Torn Grid', caption: false },
+  { id: 'ribbon-bow', theme: 'Pink', name: 'Satin Bow Top', caption: false },
+  { id: 'sparkle-aura', theme: 'Pink', name: 'Pink Glow', caption: false },
+  { id: 'double-stitch', theme: 'Japanese', name: 'Stitched Red', caption: false },
+  { id: 'checkered', theme: 'American', name: 'Picnic Check', caption: false },
+  { id: 'free', theme: 'Japanese', name: 'Soft Minimal', caption: false }
 ];
+
+export const PHOTO_STYLES = [...BASE_FRAMES, ...WORLD_FRAMES];
