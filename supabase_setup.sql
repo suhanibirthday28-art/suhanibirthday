@@ -46,3 +46,9 @@ on conflict (id) do nothing;
 create policy "own photos" on storage.objects for all to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Required table privileges for signed-in users (fixes 403 / 42501 permission denied)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.pages to authenticated;
+grant select, insert, update, delete on public.media to authenticated;
+grant select, insert, update, delete on public.settings to authenticated;

@@ -15,7 +15,7 @@ const SUPABASE_URL = 'https://mhliacvhgknswgeriayt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_sqeBDb8aXyztFD9N2FWMow_3a-ntRry';
 const EMAIL_DOMAIN = 'suhanibook.app';
 
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: true } });
 initSync(sb);
 
 const $ = (id) => document.getElementById(id);
@@ -94,12 +94,11 @@ function cooldownLeft() { return Math.max(0, Math.ceil((lockedUntil - Date.now()
     });
   });
 
-  const { data } = await sb.auth.getSession();
-  if (data.session) {
-    $('loginForm').classList.add('hidden');
-    $('welcomeBack').classList.remove('hidden');
-    setState('welcome');
-  }
+  // Always start locked & require Name + Secret word every time the link is opened
+  await sb.auth.signOut().catch(() => {});
+  $('welcomeBack').classList.add('hidden');
+  $('loginForm').classList.remove('hidden');
+  setState('locked');
 })();
 
 /* ---------- Login ---------- */
