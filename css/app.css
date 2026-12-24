@@ -468,10 +468,18 @@ body.panel-open .bar{right:320px}
   color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s;
   font-size:18px;
 }
-.icon-btn svg,.tbtn svg,.date-trigger svg{
+.icon-btn svg,.tbtn svg,.date-trigger svg,.save-btn svg{
   width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.75;
   stroke-linecap:round;stroke-linejoin:round;
 }
+.save-btn{
+  display:flex;align-items:center;gap:6px;height:38px;padding:0 13px;
+  border:1px solid rgba(47,41,37,.16);border-radius:10px;
+  background:var(--ink);color:#fff;font:500 13px Inter,sans-serif;
+  cursor:pointer;transition:background .15s,opacity .15s;
+}
+.save-btn:hover{background:var(--red);border-color:var(--red)}
+.save-btn[disabled]{opacity:.65;cursor:wait}
 .icon-btn:hover{background:#fff;border-color:rgba(47,41,37,.22)}
 
 .date-trigger{

@@ -87,16 +87,21 @@ export async function loadMeta(key, fallback = null) {
 }
 
 export async function saveCloudSettings(patch) {
-  if (!sbClient) return;
+  if (!sbClient) return { ok: false, error: 'Not connected' };
   try {
     const { data: { session } } = await sbClient.auth.getSession();
-    if (!session) return;
-    await sbClient.from('settings').upsert({
+    if (!session) return { ok: false, error: 'Not signed in' };
+    const { error } = await sbClient.from('settings').upsert({
       user_id: session.user.id,
       ...patch,
       updated_at: new Date().toISOString()
-    });
-  } catch (_) {}
+    }, { onConflict: 'user_id' });
+    if (error) { console.error('Supabase settings error:', error); return { ok: false, error: error.message }; }
+    return { ok: true };
+  } catch (err) {
+    console.error('Supabase settings exception:', err);
+    return { ok: false, error: err?.message || 'Save failed' };
+  }
 }
 
 export async function loadCloudSettings() {
@@ -109,24 +114,53 @@ export async function loadCloudSettings() {
   } catch (_) { return null; }
 }
 
-export async function flushSync() {
-  if (!sbClient || !navigator.onLine || syncQueue.size === 0) return;
+export async function flushSync(forceAll = false) {
+  if (!sbClient) return { ok: false, error: 'Database not initialized' };
+  if (!navigator.onLine) return { ok: false, error: 'Offline' };
   try {
     const { data: { session } } = await sbClient.auth.getSession();
-    if (!session) return;
-    const ids = [...syncQueue];
-    for (const pageId of ids) {
-      const rec = pageCache.get(pageId) || await dbGet('pages', pageId);
-      if (!rec) { syncQueue.delete(pageId); continue; }
+    if (!session) return { ok: false, error: 'Not signed in' };
+
+    let records = [];
+    if (forceAll) {
+      records = await dbGetAll('pages');
+      // Ensure any cached pages are included even if not yet flushed
+      for (const [id, rec] of pageCache.entries()) {
+        if (!records.some(r => r.pageId === id)) records.push(rec);
+      }
+    } else {
+      for (const pageId of [...syncQueue]) {
+        const rec = pageCache.get(pageId) || await dbGet('pages', pageId);
+        if (rec) records.push(rec);
+        else syncQueue.delete(pageId);
+      }
+    }
+
+    if (records.length === 0) return { ok: true, count: 0 };
+
+    let saved = 0;
+    let lastError = null;
+    for (const rec of records) {
       const { error } = await sbClient.from('pages').upsert({
         user_id: session.user.id,
-        page_id: pageId,
-        data: { strokes: rec.strokes, media: rec.media, checks: rec.checks },
+        page_id: rec.pageId,
+        data: { strokes: rec.strokes || [], media: rec.media || [], checks: rec.checks || [false, false, false, false, false] },
         updated_at: new Date(rec.updatedAt || Date.now()).toISOString()
-      });
-      if (!error) syncQueue.delete(pageId);
+      }, { onConflict: 'user_id,page_id' });
+      if (error) {
+        lastError = error.message || JSON.stringify(error);
+        console.error('Supabase page upsert error:', rec.pageId, error);
+      } else {
+        syncQueue.delete(rec.pageId);
+        saved++;
+      }
     }
-  } catch (_) {}
+    if (lastError) return { ok: false, count: saved, error: lastError };
+    return { ok: true, count: saved };
+  } catch (err) {
+    console.error('Supabase sync exception:', err);
+    return { ok: false, error: err?.message || 'Network error' };
+  }
 }
 
 export async function pullCloudPages() {
