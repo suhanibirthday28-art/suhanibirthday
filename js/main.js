@@ -257,21 +257,34 @@ function initUIControls() {
     toast('Photo added! Switch to ✋ to move it');
   });
 
-  let stickerIdx = 0;
-  $('stickerBtn').addEventListener('click', async () => {
-    if (!currentSpread) return;
-    const st = STICKERS[stickerIdx++ % STICKERS.length];
-    rightRec.media.push({
-      id: crypto.randomUUID(),
-      kind: 'sticker',
-      stickerId: st.id,
-      x: 0.3 + Math.random() * 0.4,
-      y: 0.3 + Math.random() * 0.4,
-      w: 0.16,
-      rot: (Math.random() - 0.5) * 15
+  const stickerPop = document.createElement('div');
+  stickerPop.className = 'sticker-pop hidden';
+  STICKERS.forEach(st => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = st.svg;
+    b.title = st.label;
+    b.addEventListener('click', async () => {
+      stickerPop.classList.add('hidden');
+      if (!currentSpread) return;
+      rightRec.media.push({
+        id: crypto.randomUUID(),
+        kind: 'sticker',
+        stickerId: st.id,
+        x: 0.3 + Math.random() * 0.4,
+        y: 0.3 + Math.random() * 0.4,
+        w: 0.16,
+        rot: (Math.random() - 0.5) * 15
+      });
+      await savePage(currentSpread.rightId, rightRec);
+      renderMediaLayer($('rightMedia'), currentSpread.rightId, rightRec);
     });
-    await savePage(currentSpread.rightId, rightRec);
-    renderMediaLayer($('rightMedia'), currentSpread.rightId, rightRec);
+    stickerPop.appendChild(b);
+  });
+  $('stage').appendChild(stickerPop);
+
+  $('stickerBtn').addEventListener('click', () => {
+    stickerPop.classList.toggle('hidden');
   });
 
   document.querySelector('.ribbon-navy').addEventListener('click', () => toggleRibbon('navy'));

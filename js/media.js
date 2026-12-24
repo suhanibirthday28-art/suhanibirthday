@@ -23,27 +23,32 @@ export async function compressPhotoFile(file) {
   return c.toDataURL('image/webp', 0.82);
 }
 
-export function renderMediaLayer(layerEl, pageId, rec, onSelect) {
+let selectedId = null;
+
+export function renderMediaLayer(layerEl, pageId, rec) {
   layerEl.innerHTML = '';
   if (!rec || !rec.media) return;
 
   for (const item of rec.media) {
+    const isSticker = item.kind === 'sticker';
+    const isSel = item.id === selectedId;
     const el = document.createElement('div');
-    el.className = `media-item media-${item.style || 'polaroid'}`;
+    el.className = `media-item ${isSticker ? 'media-sticker' : 'media-' + (item.style || 'polaroid')}${isSel ? ' is-selected' : ''}`;
     el.style.left = (item.x * 100) + '%';
     el.style.top = (item.y * 100) + '%';
     el.style.width = (item.w * 100) + '%';
     el.style.transform = `translate(-50%, -50%) rotate(${item.rot || 0}deg)`;
 
-    if (item.kind === 'sticker') {
+    if (isSticker) {
       const st = STICKERS.find(s => s.id === item.stickerId) || STICKERS[0];
       el.innerHTML = `<div class="sticker-box">${st.svg}</div>`;
     } else {
       const tape = item.style === 'washi' ? '<div class="washi-tape"></div>' : '';
-      const cap = item.style === 'polaroid' ? `<div class="pol-cap" contenteditable="true">${item.caption || 'memories 🐾'}</div>` : '';
+      const cap = item.style === 'polaroid' ? `<div class="pol-cap" contenteditable="true" spellcheck="false">${item.caption ?? 'memories 🐾'}</div>` : '';
       el.innerHTML = `${tape}<img src="${item.src}" draggable="false" alt="Photo">${cap}`;
       if (item.style === 'polaroid') {
         const capEl = el.querySelector('.pol-cap');
+        capEl.addEventListener('pointerdown', (e) => e.stopPropagation());
         capEl.addEventListener('input', () => {
           item.caption = capEl.textContent;
           savePage(pageId, rec);
@@ -51,30 +56,71 @@ export function renderMediaLayer(layerEl, pageId, rec, onSelect) {
       }
     }
 
-    const del = document.createElement('button');
-    del.className = 'media-del';
-    del.textContent = '×';
-    del.type = 'button';
-    del.addEventListener('click', (e) => {
-      e.stopPropagation();
-      rec.media = rec.media.filter(m => m.id !== item.id);
-      savePage(pageId, rec);
-      renderMediaLayer(layerEl, pageId, rec, onSelect);
-    });
-    el.appendChild(del);
+    if (isSel) {
+      const bar = document.createElement('div');
+      bar.className = 'media-bar';
+      bar.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-    // Drag to reposition
-    let dragging = false, sx = 0, sy = 0, ox = item.x, oy = item.y;
+      const btnMinus = document.createElement('button');
+      btnMinus.type = 'button'; btnMinus.textContent = '−'; btnMinus.title = 'Smaller';
+      btnMinus.onclick = () => {
+        item.w = Math.max(0.1, (item.w || 0.3) - 0.05);
+        savePage(pageId, rec);
+        renderMediaLayer(layerEl, pageId, rec);
+      };
+
+      const btnPlus = document.createElement('button');
+      btnPlus.type = 'button'; btnPlus.textContent = '+'; btnPlus.title = 'Larger';
+      btnPlus.onclick = () => {
+        item.w = Math.min(0.85, (item.w || 0.3) + 0.05);
+        savePage(pageId, rec);
+        renderMediaLayer(layerEl, pageId, rec);
+      };
+
+      bar.append(btnMinus, btnPlus);
+
+      if (!isSticker) {
+        const sel = document.createElement('select');
+        PHOTO_STYLES.forEach(st => {
+          const o = document.createElement('option');
+          o.value = st; o.textContent = st;
+          if ((item.style || 'polaroid') === st) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.onchange = () => {
+          item.style = sel.value;
+          savePage(pageId, rec);
+          renderMediaLayer(layerEl, pageId, rec);
+        };
+        bar.appendChild(sel);
+      }
+
+      const del = document.createElement('button');
+      del.type = 'button'; del.textContent = '🗑'; del.title = 'Delete';
+      del.onclick = () => {
+        rec.media = rec.media.filter(m => m.id !== item.id);
+        selectedId = null;
+        savePage(pageId, rec);
+        renderMediaLayer(layerEl, pageId, rec);
+      };
+      bar.appendChild(del);
+      el.appendChild(bar);
+    }
+
+    let dragging = false, moved = false, sx = 0, sy = 0, ox = item.x, oy = item.y;
     el.addEventListener('pointerdown', (e) => {
-      if (e.target.classList.contains('pol-cap') || e.target.classList.contains('media-del')) return;
+      if (e.target.closest('.pol-cap') || e.target.closest('.media-bar')) return;
       e.stopPropagation();
-      dragging = true;
+      dragging = true; moved = false;
       sx = e.clientX; sy = e.clientY; ox = item.x; oy = item.y;
       el.setPointerCapture(e.pointerId);
-      if (onSelect) onSelect(pageId, item);
+      if (selectedId !== item.id) {
+        selectedId = item.id;
+      }
     });
     el.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      if (Math.hypot(e.clientX - sx, e.clientY - sy) > 3) moved = true;
       const rect = layerEl.getBoundingClientRect();
       item.x = Math.max(0.08, Math.min(0.92, ox + (e.clientX - sx) / rect.width));
       item.y = Math.max(0.08, Math.min(0.92, oy + (e.clientY - sy) / rect.height));
@@ -84,7 +130,8 @@ export function renderMediaLayer(layerEl, pageId, rec, onSelect) {
     el.addEventListener('pointerup', () => {
       if (!dragging) return;
       dragging = false;
-      savePage(pageId, rec);
+      if (moved) savePage(pageId, rec);
+      renderMediaLayer(layerEl, pageId, rec);
     });
 
     layerEl.appendChild(el);

@@ -241,3 +241,13 @@ hr{border:0;border-top:1px dashed #cfc6b3;margin:18px 0 4px}
 .mbox-controls{display:flex;align-items:center;gap:10px;margin-top:10px}
 .mbox-controls input[type=range]{flex:1;height:6px;margin:0}
 .mbox-time{font-size:12px;color:#6c655c;min-width:74px;text-align:center}
+
+/* ===== Selected Media Bar & Sticker Picker ===== */
+.media-item.is-selected{outline:2px dashed var(--red);outline-offset:3px;z-index:10}
+.media-sticker{background:transparent;padding:0;box-shadow:none}
+.pol-cap{user-select:text;-webkit-user-select:text;cursor:text}
+.media-bar{position:absolute;top:-38px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:rgba(251,247,236,.96);padding:4px 7px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.22);z-index:30;white-space:nowrap}
+.media-bar button{border:0;background:#fff;width:24px;height:24px;border-radius:50%;font:700 14px Inter,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.media-bar select{height:24px;border-radius:8px;border:1px solid #d9d1c0;background:#fff;font:500 11px Inter,sans-serif;color:var(--ink);padding:0 4px}
+.sticker-pop{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:rgba(251,247,236,.97);padding:8px 12px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:35}
+.sticker-pop button{width:40px;height:40px;border:1px solid #e6dcc8;background:#fff;border-radius:10px;padding:4px;cursor:pointer}
