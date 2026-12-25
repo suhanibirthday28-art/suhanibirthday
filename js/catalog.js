@@ -73,7 +73,21 @@ const BASE_STICKERS = [
   { id: 'stamp-bday', cat: 'Sparkles', label: 'Dec 28', svg: s('<rect x="6" y="16" width="52" height="32" rx="6" fill="#fff0f4" stroke="#c84231" stroke-width="2"/><text x="32" y="30" text-anchor="middle" font-size="8.5" font-weight="700" fill="#c84231" font-family="sans-serif">HAPPY BDAY</text><text x="32" y="42" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8f3d52" font-family="serif">DEC 28</text>') }
 ];
 
-export const STICKERS = [...BASE_STICKERS, ...WORLD_STICKERS];
+// Assign tactile physical finishes (glossy vinyl, matte paper, translucent washi) to all 100 stickers
+function withFinish(list) {
+  return list.map((item, idx) => {
+    if (item.finish) return item;
+    let finish = 'matte';
+    if (item.id.includes('stamp') || item.id.includes('wax') || item.id.includes('leaf') || item.id.includes('sakura') || item.id.includes('lavender') || item.id.includes('cloud')) {
+      finish = 'washi';
+    } else if (item.cat === 'Pink' || item.cat === 'Sparkles' || item.cat === 'Cats' || idx % 3 === 0) {
+      finish = 'glossy';
+    }
+    return { ...item, finish };
+  });
+}
+
+export const STICKERS = withFinish([...BASE_STICKERS, ...WORLD_STICKERS]);
 
 // 22 original cute photo frame styles + 78 new themed frames = 100 total
 const BASE_FRAMES = [
@@ -101,4 +115,27 @@ const BASE_FRAMES = [
   { id: 'free', theme: 'Japanese', name: 'Soft Minimal', caption: false }
 ];
 
-export const PHOTO_STYLES = [...BASE_FRAMES, ...WORLD_FRAMES];
+// Enrich all 100 frames with physical scrapbook attachments & surface treatments
+function withPhysicalDetails(list) {
+  return list.map((f, idx) => {
+    if (f.attach || f.fx) return f;
+    const id = f.id;
+    let attach = null;
+    let fx = null;
+    if (id.includes('washi-corner')) attach = 'washi-corners';
+    else if (id.includes('washi')) attach = 'washi';
+    else if (id.includes('bow')) attach = 'bow';
+    else if (id.includes('wax') || id.includes('paris') || id.includes('victorian') || id.includes('venetian') || id.includes('royal') || id.includes('love-note')) attach = 'wax';
+    else if (id.includes('notebook') || id.includes('kraft') || id.includes('library') || id.includes('shoji') || id.includes('linen')) attach = 'clip';
+    else if (id.includes('roadtrip') || id.includes('diner') || id.includes('varsity') || id.includes('kyoto') || id.includes('jaipur')) attach = 'pin';
+    else if (id.includes('antique') || id.includes('tuscany') || id.includes('sumi') || id.includes('denim') || id.includes('french')) attach = 'mounts';
+    else if (id.includes('polaroid') || id.includes('instax')) attach = idx % 2 === 0 ? 'washi-top-mini' : null;
+
+    if (id.includes('film') || id.includes('retro') || id.includes('california') || id.includes('sunset') || id.includes('saffron') || id.includes('caramel')) fx = 'lightleak';
+    else if (id.includes('gold') || id.includes('kinpaku') || id.includes('kundan') || id.includes('gilded')) fx = 'foil';
+    else if (id.includes('stamp') || id.includes('ticket') || id.includes('bandhani')) fx = 'deckled';
+    return { ...f, attach, fx };
+  });
+}
+
+export const PHOTO_STYLES = withPhysicalDetails([...BASE_FRAMES, ...WORLD_FRAMES]);

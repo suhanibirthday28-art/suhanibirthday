@@ -662,3 +662,272 @@ body.panel-open .dock{left:calc(50% - 150px)}
 hr{border:0;border-top:1px solid var(--line);margin:16px 0 4px}
 .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;align-items:center}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+
+/* ============================================================================
+   COZY PHYSICAL REALISM UPGRADE (Desk, Tomoe River Grain, Curved Spine,
+   Dynamic Page Stacks, V-Notched Woven Ribbons, Dec 28 Birthday Accents,
+   Die-Cut Stickers, Physical Frame Attachments, Frosted Toolbar, Spotify Tab)
+   ============================================================================ */
+
+/* Warm cozy desk with subtle wood/linen grain + top-left sunlight vignette */
+.desk{
+  background:
+    radial-gradient(960px 680px at 14% 12%, rgba(255,250,236,.82), transparent 58%),
+    radial-gradient(1000px 620px at 88% 88%, rgba(232,188,196,.22), transparent 62%),
+    radial-gradient(ellipse at 50% 50%, transparent 56%, rgba(82,58,36,.12) 100%),
+    repeating-linear-gradient(92deg, rgba(118,90,58,.03) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(0deg, rgba(110,92,68,.028) 0 1px, transparent 1px 4px),
+    #ece3d2;
+}
+
+/* Soft matte laminate sheen on cover + subtle foil shimmer on inner note */
+.face.outside{
+  box-shadow:
+    inset 4px 0 8px rgba(0,0,0,.22),
+    inset -1px 0 2px rgba(255,255,255,.32),
+    inset 0 1px 2px rgba(255,255,255,.28),
+    0 18px 42px rgba(48,22,12,.26);
+}
+.inner-note{
+  background:linear-gradient(120deg, #ffe3c2 20%, #fff9eb 48%, #f3c892 72%, #ffe3c2 100%);
+  background-size:220% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:foilShimmer 5s ease-in-out infinite;
+}
+@keyframes foilShimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+/* Tomoe River paper grain overlay (tiny warm cream noise, zero perf cost) */
+.page-paper-grain{
+  position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.34;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+
+/* Multi-layered curved spine gutter + subtle inner arch highlight */
+.page-left::after{
+  width:calc(var(--mm)*14);
+  background:linear-gradient(90deg,
+    transparent 0%,
+    rgba(255,255,255,.32) 38%,
+    rgba(62,46,30,.06) 68%,
+    rgba(42,28,16,.2) 100%);
+}
+.page-right::before{
+  width:calc(var(--mm)*14);
+  background:linear-gradient(270deg,
+    transparent 0%,
+    rgba(255,255,255,.32) 38%,
+    rgba(62,46,30,.06) 68%,
+    rgba(42,28,16,.2) 100%);
+}
+.gutter{
+  width:3px;left:calc(50% - 1.5px);
+  background:linear-gradient(180deg,rgba(40,26,14,.14),rgba(40,26,14,.28),rgba(40,26,14,.14));
+}
+
+/* Dynamic layered Tomoe River page stacks (width shifts from Jan -> Dec) */
+.book{--stack-l:1.1;--stack-r:2.2}
+.page-stack{
+  transition:width .35s var(--ease);
+  background:repeating-linear-gradient(90deg,#e4dac8 0 1px,#fdfbf6 1px 2px);
+  box-shadow:inset 0 0 2px rgba(60,42,24,.15);
+}
+.stack-left{
+  width:calc(var(--mm) * var(--stack-l));
+  left:calc(var(--frame) - var(--mm) * var(--stack-l));
+}
+.stack-right{
+  width:calc(var(--mm) * var(--stack-r));
+  right:calc(var(--frame) - var(--mm) * var(--stack-r));
+}
+
+/* Upgraded 3D leaf turn with moving highlight crest & feathered cast shadow */
+.turn-leaf .leaf-front,.turn-leaf .leaf-back{
+  background:linear-gradient(90deg,#ebe4d6 0%,#fdfcf8 14%,#fffdf9 75%,#e8dfd0 100%);
+  box-shadow:0 14px 36px rgba(42,26,14,.22);
+}
+.leaf-sheen{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0) 20%,rgba(255,255,255,.45) 50%,rgba(48,32,16,.14) 95%);
+}
+.sh-next{background:linear-gradient(90deg,rgba(40,26,14,.28),rgba(40,26,14,.08) 45%,transparent 78%)}
+.sh-prev{background:linear-gradient(270deg,rgba(40,26,14,.28),rgba(40,26,14,.08) 45%,transparent 78%)}
+
+/* Woven V-notched ribbon bookmarks with gentle hover sway */
+.ribbon{
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 88%,0 100%);
+  background-blend-mode:multiply;
+  transition:transform .25s ease,filter .2s ease;
+}
+.ribbon:hover{filter:brightness(1.08)}
+.ribbon-navy{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),
+    linear-gradient(90deg,#151e38,var(--navy),#151e38);
+}
+.ribbon-cream{
+  background:
+    repeating-linear-gradient(45deg,rgba(120,96,60,.08) 0 1px,transparent 1px 3px),
+    linear-gradient(90deg,#d8ccb0,var(--ribbon-cream),#d8ccb0);
+}
+
+/* December 28 Birthday Page subtle golden border & floating petal sparkle */
+.tpl-daily.is-bday-page{
+  box-shadow:inset 0 0 0 1.5px rgba(216,175,78,.55);
+  border-radius:3px;
+}
+.bday-petals{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;
+}
+.bday-petals span{
+  position:absolute;width:6px;height:6px;border-radius:60% 40% 60% 40%;
+  background:rgba(243,181,198,.55);
+  animation:petalDrift 7s ease-in-out infinite;
+}
+.bday-petals span:nth-child(1){left:14%;top:18%;animation-delay:0s}
+.bday-petals span:nth-child(2){left:42%;top:10%;background:rgba(232,196,104,.55);animation-delay:-1.8s}
+.bday-petals span:nth-child(3){left:74%;top:22%;animation-delay:-3.2s}
+.bday-petals span:nth-child(4){left:28%;top:62%;background:rgba(232,196,104,.45);animation-delay:-4.4s}
+.bday-petals span:nth-child(5){left:82%;top:55%;animation-delay:-2.5s}
+@keyframes petalDrift{
+  0%,100%{transform:translate(0,0) rotate(0deg);opacity:.45}
+  50%{transform:translate(6px,12px) rotate(32deg);opacity:.85}
+}
+
+/* ===== Physical Die-Cut Stickers (Glossy / Matte / Washi) & Peel-and-Stick ===== */
+.media-sticker .sticker-box{
+  position:relative;overflow:visible;
+  /* Crisp white die-cut contour + subtle lift shadow */
+  filter:
+    drop-shadow(1.5px 0 0 #fff)
+    drop-shadow(-1.5px 0 0 #fff)
+    drop-shadow(0 1.5px 0 #fff)
+    drop-shadow(0 -1.5px 0 #fff)
+    drop-shadow(0 3px 5px rgba(42,26,16,.18));
+  transition:filter .18s ease,transform .18s ease;
+}
+.media-sticker.sticker-glossy .sticker-box::after{
+  content:"";position:absolute;inset:4%;pointer-events:none;border-radius:20%;
+  background:linear-gradient(125deg,transparent 30%,rgba(255,255,255,.52) 48%,transparent 65%);
+  opacity:.35;transition:opacity .2s;
+}
+.media-sticker.sticker-glossy:hover .sticker-box::after{opacity:.78}
+.media-sticker.sticker-washi .sticker-box{
+  opacity:.84;mix-blend-mode:multiply;
+  filter:
+    drop-shadow(1px 0 0 rgba(255,252,245,.8))
+    drop-shadow(-1px 0 0 rgba(255,252,245,.8))
+    drop-shadow(0 1px 2px rgba(42,26,16,.12));
+}
+.media-item.is-dragging{
+  cursor:grabbing;
+  filter:drop-shadow(0 14px 20px rgba(42,26,16,.24));
+}
+.media-item.just-dropped{animation:peelStick .42s cubic-bezier(.22,1.25,.36,1)}
+@keyframes peelStick{
+  0%{opacity:.5;filter:drop-shadow(0 16px 20px rgba(42,26,16,.25))}
+  100%{opacity:1;filter:drop-shadow(0 3px 5px rgba(42,26,16,.14))}
+}
+
+/* Sticker Search & Recent Row in Right Panel */
+.sp-search{
+  width:100%;height:34px!important;margin:0 0 8px!important;
+  padding:0 11px!important;font-size:12.5px!important;border-radius:9px!important;
+  border:1px solid var(--line)!important;background:#fff!important;
+}
+.sp-recent{margin-bottom:8px}
+.sp-recent-label{
+  display:block;font-size:10px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:4px;
+}
+.sp-recent-row{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+}
+.sp-recent-btn{padding:4px!important}
+
+/* ===== Physical Photo Frame Attachments & Surface FX ===== */
+.frame-img-wrap{position:relative;overflow:hidden}
+.washi-strip.washi-mini{width:38%;height:11px;top:-6px;opacity:.82}
+.attach-clip{
+  position:absolute;top:-14px;right:12%;width:16px;height:30px;z-index:5;pointer-events:none;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));
+}
+.attach-pin{
+  position:absolute;top:-7px;left:50%;transform:translateX(-50%);
+  width:13px;height:13px;border-radius:50%;z-index:5;pointer-events:none;
+  background:radial-gradient(circle at 35% 32%,#fff 0%,#f08aa3 38%,#b83c58 100%);
+  box-shadow:0 3px 5px rgba(42,20,16,.35);
+}
+.attach-wax{
+  position:absolute;bottom:-9px;right:10px;width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#d44b40,#8c1f18);
+  border:1.5px solid rgba(255,220,210,.35);color:#ffe4dc;
+  font:italic 700 11px "Cormorant Garamond",serif;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 5px rgba(42,16,12,.3);z-index:5;pointer-events:none;
+}
+.photo-mount{
+  position:absolute;width:12px;height:12px;z-index:5;pointer-events:none;
+  background:linear-gradient(135deg,#3d352e 50%,transparent 50%);
+}
+.pm-tl{top:2px;left:2px}
+.pm-tr{top:2px;right:2px;transform:rotate(90deg)}
+.pm-br{bottom:2px;right:2px;transform:rotate(180deg)}
+.pm-bl{bottom:2px;left:2px;transform:rotate(270deg)}
+
+.photo-lightleak{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 12% 18%,rgba(255,152,92,.36),transparent 52%),
+             radial-gradient(circle at 90% 85%,rgba(243,156,178,.28),transparent 48%);
+  mix-blend-mode:screen;
+}
+.photo-date-stamp{
+  position:absolute;bottom:4px;right:6px;pointer-events:none;
+  font:600 9px "Courier New",monospace;letter-spacing:.08em;
+  color:rgba(255,170,96,.92);text-shadow:0 1px 2px rgba(0,0,0,.65);
+}
+.fx-foil{
+  box-shadow:0 4px 14px rgba(170,132,48,.24),inset 0 0 0 1px rgba(255,244,205,.65)!important;
+}
+.fx-deckled{
+  box-shadow:0 3px 10px rgba(48,32,20,.16)!important;
+}
+
+/* Upgraded Frosted-Glass Selection Toolbar */
+.media-bar{
+  background:rgba(251,248,241,.92);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  border:1px solid rgba(47,41,37,.14);
+  padding:4px 8px;gap:2px;
+  box-shadow:0 8px 22px rgba(42,26,16,.2);
+}
+.media-bar button{
+  min-width:24px;height:24px;padding:0 5px;border-radius:999px;
+  font:600 12px Inter,sans-serif;
+}
+
+/* Music Box Modal Tabs + Spotify Slot */
+.mbox-top-right{display:flex;align-items:center;gap:8px}
+.mbox-tabs{
+  display:flex;gap:2px;background:rgba(47,41,37,.06);padding:3px;border-radius:10px;
+}
+.mbox-tab{
+  border:0;background:transparent;padding:5px 10px;border-radius:8px;
+  font:500 11.5px Inter,sans-serif;color:var(--muted);cursor:pointer;
+}
+.mbox-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.spotify-empty{
+  padding:20px 16px;text-align:center;border:1px dashed var(--line);
+  border-radius:12px;background:rgba(255,255,255,.7);
+}
+.spotify-empty p{margin:0 0 4px;font-size:13px;font-weight:500;color:var(--ink)}
+.spotify-empty small{font-size:11.5px;color:var(--muted)}
+.spotify-empty code{background:rgba(47,41,37,.07);padding:1px 5px;border-radius:4px}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce){
+  .ribbon,.inner-note,.bday-petals span,.media-item.just-dropped{animation:none!important}
+  .book,.front-cover,.tag,.page-stack{transition-duration:.01ms!important}
+}

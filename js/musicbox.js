@@ -1,7 +1,13 @@
-// Realistic handcrafted 3D Music Box (Three.js) with brass crank, pinned cylinder,
-// graduated steel comb, wood-grain varnish, velvet bed, cat ballerina & 3 real MP3s.
+// Realistic handcrafted 3D Music Box (Three.js) with PMREM RoomEnvironment,
+// physical walnut/velvet/brass/porcelain materials, bevelled edges, corner filigree,
+// lid stay arm, pinned cylinder, 22 graduated steel tines, bokeh sparkles,
+// damped OrbitControls, crank-to-play, 3 real MP3s + Spotify embed tab.
 import * as THREE from 'https://esm.sh/three@0.170.0';
 import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'https://esm.sh/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+
+// Paste your Spotify playlist embed URL here (e.g. https://open.spotify.com/embed/playlist/YOUR_ID?utm_source=generator)
+export const SPOTIFY_EMBED_URL = '';
 
 export const SONGS = [
   { id: 'hp', title: 'Harry Potter', sub: "Hedwig's Theme", src: 'asset/music/harrypottersthemesong.mp3' },
@@ -9,23 +15,105 @@ export const SONGS = [
   { id: 'spy', title: 'Spy x Family', sub: 'Theme Song', src: 'asset/music/spyxfamilythemesong.mp3' }
 ];
 
-function makeWoodTexture(base = '#6f3b22', streak = '#4f2614', hi = '#8a4c2c') {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, 512, 512);
+function makeWoodMaps(base = '#6b381f', streak = '#441f0f', hi = '#8c5130') {
+  const colC = document.createElement('canvas');
+  const bumpC = document.createElement('canvas');
+  const roughC = document.createElement('canvas');
+  colC.width = bumpC.width = roughC.width = 512;
+  colC.height = bumpC.height = roughC.height = 512;
+
+  const cCtx = colC.getContext('2d');
+  const bCtx = bumpC.getContext('2d');
+  const rCtx = roughC.getContext('2d');
+
+  cCtx.fillStyle = base;
+  cCtx.fillRect(0, 0, 512, 512);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, 512, 512);
+  rCtx.fillStyle = '#626262';
+  rCtx.fillRect(0, 0, 512, 512);
+
   for (let y = 0; y < 512; y += 2) {
-    const wave = Math.sin(y * 0.04) * 6 + Math.sin(y * 0.13) * 2;
-    ctx.fillStyle = (Math.sin(y * 0.09 + wave * 0.1) > 0.2) ? hi : streak;
-    ctx.globalAlpha = 0.08 + Math.random() * 0.14;
-    ctx.fillRect(0, y, 512, 2 + (Math.random() * 3));
+    const wave = Math.sin(y * 0.035) * 8 + Math.sin(y * 0.11) * 3;
+    const isHi = Math.sin(y * 0.08 + wave * 0.09) > 0.15;
+    const h = 1.5 + Math.random() * 2.5;
+    cCtx.fillStyle = isHi ? hi : streak;
+    cCtx.globalAlpha = 0.09 + Math.random() * 0.14;
+    cCtx.fillRect(0, y, 512, h);
+
+    bCtx.fillStyle = isHi ? '#9e9e9e' : '#585858';
+    bCtx.globalAlpha = 0.18;
+    bCtx.fillRect(0, y, 512, h);
+
+    rCtx.fillStyle = isHi ? '#505050' : '#787878';
+    rCtx.globalAlpha = 0.22;
+    rCtx.fillRect(0, y, 512, h);
   }
-  ctx.globalAlpha = 1;
+  cCtx.globalAlpha = bCtx.globalAlpha = rCtx.globalAlpha = 1;
+
+  // Fine wood pores
+  for (let i = 0; i < 600; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, w = 8 + Math.random() * 22;
+    cCtx.fillStyle = streak;
+    cCtx.globalAlpha = 0.14;
+    cCtx.fillRect(x, y, w, 1);
+    bCtx.fillStyle = '#383838';
+    bCtx.globalAlpha = 0.25;
+    bCtx.fillRect(x, y, w, 1);
+  }
+
+  const map = new THREE.CanvasTexture(colC);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  const roughnessMap = new THREE.CanvasTexture(roughC);
+  [map, bumpMap, roughnessMap].forEach(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+  return { map, bumpMap, roughnessMap };
+}
+
+function makeBrushedBrassRoughness() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#484848';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y++) {
+    const v = 54 + Math.floor(Math.random() * 44);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(0, y, 256, 1);
+  }
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
+}
+
+function makeVelvetMaps() {
+  const colC = document.createElement('canvas');
+  const bumpC = document.createElement('canvas');
+  colC.width = bumpC.width = 256;
+  colC.height = bumpC.height = 256;
+  const cCtx = colC.getContext('2d');
+  const bCtx = bumpC.getContext('2d');
+
+  cCtx.fillStyle = '#751522';
+  cCtx.fillRect(0, 0, 256, 256);
+  bCtx.fillStyle = '#808080';
+  bCtx.fillRect(0, 0, 256, 256);
+
+  for (let i = 0; i < 9000; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256;
+    const bright = Math.random() > 0.5;
+    cCtx.fillStyle = bright ? '#982032' : '#4e0a14';
+    cCtx.globalAlpha = 0.24;
+    cCtx.fillRect(x, y, 1.5, 1.5);
+    bCtx.fillStyle = bright ? '#b8b8b8' : '#484848';
+    bCtx.globalAlpha = 0.32;
+    bCtx.fillRect(x, y, 1.5, 1.5);
+  }
+  const map = new THREE.CanvasTexture(colC);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const bumpMap = new THREE.CanvasTexture(bumpC);
+  map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  return { map, bumpMap };
 }
 
 function makeNameplateTexture() {
@@ -34,15 +122,26 @@ function makeNameplateTexture() {
   const ctx = c.getContext('2d');
   const g = ctx.createLinearGradient(0, 0, 512, 128);
   g.addColorStop(0, '#c89b3c');
-  g.addColorStop(0.5, '#f2d98d');
-  g.addColorStop(1, '#b6862a');
+  g.addColorStop(0.5, '#f4de97');
+  g.addColorStop(1, '#b58429');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 128);
-  ctx.strokeStyle = '#734f12';
-  ctx.lineWidth = 6;
+  // Brushed lines
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let y = 0; y < 128; y += 3) ctx.fillRect(0, y, 512, 1);
+  // Engraved border & corner rivets
+  ctx.strokeStyle = '#6f4b10';
+  ctx.lineWidth = 5;
   ctx.strokeRect(10, 10, 492, 108);
-  ctx.fillStyle = '#472d08';
-  ctx.font = 'italic 600 44px "Cormorant Garamond", Georgia, serif';
+  ctx.strokeStyle = 'rgba(255,244,210,0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(16, 16, 480, 96);
+  for (const [rx, ry] of [[24, 24], [488, 24], [24, 104], [488, 104]]) {
+    ctx.beginPath(); ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#825a18'; ctx.fill();
+  }
+  ctx.fillStyle = '#3f2606';
+  ctx.font = 'italic 600 48px "Cormorant Garamond", Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('For Suhani', 256, 66);
@@ -51,17 +150,17 @@ function makeNameplateTexture() {
   return tex;
 }
 
-function makeVelvetTexture() {
+function makeBokehTexture() {
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
+  c.width = 64; c.height = 64;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#7c1926';
-  ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 6000; i++) {
-    ctx.fillStyle = Math.random() > 0.5 ? '#9c2636' : '#570e18';
-    ctx.globalAlpha = 0.25;
-    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
-  }
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, 'rgba(255,248,214,1)');
+  g.addColorStop(0.35, 'rgba(247,214,122,0.75)');
+  g.addColorStop(0.75, 'rgba(243,181,198,0.22)');
+  g.addColorStop(1, 'rgba(247,214,122,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -78,6 +177,12 @@ export function initMusicBox(onMuteChange) {
   const timeEl = document.getElementById('mboxTime');
   const canvasWrap = document.getElementById('mboxCanvasWrap');
   const cards = [...document.querySelectorAll('.song-card')];
+  const mboxTabs = [...document.querySelectorAll('.mbox-tab')];
+  const mp3Pane = document.getElementById('mboxMp3Pane');
+  const spotifyPane = document.getElementById('mboxSpotifyPane');
+  const spotifySlot = document.getElementById('mboxSpotifySlot');
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
   const audio = new Audio();
   audio.preload = 'metadata';
@@ -85,9 +190,31 @@ export function initMusicBox(onMuteChange) {
 
   let actx = null, analyser = null, freqData = null, sourceNode = null;
   let threeReady = false;
-  let scene, camera, renderer, controls, lidPivot, cylinderGroup, ballerina, crankGroup;
+  let isModalOpen = false;
+  let activeTab = 'mp3';
+  let rafId = null;
+  let scene, camera, renderer, controls, lidPivot, stayArm, cylinderGroup, ballerina, crankGroup;
   let tines = [], sparkles = [];
   let crankAngle = 0;
+
+  // Populate Spotify tab cleanly
+  if (spotifySlot) {
+    if (SPOTIFY_EMBED_URL) {
+      spotifySlot.innerHTML = `<iframe style="border-radius:12px" src="${SPOTIFY_EMBED_URL}" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
+    } else {
+      spotifySlot.innerHTML = `<div class="spotify-empty"><p>No Spotify playlist linked yet.</p><small>Set <code>SPOTIFY_EMBED_URL</code> at the top of <code>js/musicbox.js</code> to embed your playlist here.</small></div>`;
+    }
+  }
+
+  mboxTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      activeTab = tab.dataset.mboxtab;
+      mboxTabs.forEach(t => t.classList.toggle('active', t === tab));
+      if (mp3Pane) mp3Pane.classList.toggle('hidden', activeTab !== 'mp3');
+      if (spotifyPane) spotifyPane.classList.toggle('hidden', activeTab !== 'spotify');
+      if (activeTab === 'spotify' && !audio.paused) togglePlay(false);
+    });
+  });
 
   function ensureAnalyser() {
     if (actx) return;
@@ -105,17 +232,18 @@ export function initMusicBox(onMuteChange) {
   function setupThree() {
     if (threeReady) {
       handleResize();
+      startLoop();
       return;
     }
     threeReady = true;
-    const w = canvasWrap.clientWidth || 460;
+    const w = canvasWrap.clientWidth || 480;
     const h = canvasWrap.clientHeight || 300;
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(34, w / h, 0.1, 100);
+    camera = new THREE.PerspectiveCamera(33, w / h, 0.1, 100);
     camera.position.set(2.35, 3.05, 6.2);
 
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
@@ -124,38 +252,85 @@ export function initMusicBox(onMuteChange) {
     renderer.toneMappingExposure = 1.08;
     canvasWrap.appendChild(renderer.domElement);
 
+    // Procedural studio environment map for real brass, steel & porcelain reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.72;
+    pmrem.dispose();
+
     controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enablePan = false;
-    controls.minDistance = 3.2;
-    controls.maxDistance = 9.0;
-    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 3.4;
+    controls.maxDistance = 8.6;
+    controls.minPolarAngle = Math.PI * 0.12;
+    controls.maxPolarAngle = Math.PI * 0.47;
     controls.target.set(0.08, 0.42, 0);
 
-    // Warm studio lighting
-    scene.add(new THREE.HemisphereLight(0xfff7ea, 0x80604a, 0.9));
-    const key = new THREE.DirectionalLight(0xfff0d4, 1.9);
-    key.position.set(3.2, 5.2, 3.8);
+    // Warm key + subtle cool fill + golden rim + interior glow
+    scene.add(new THREE.HemisphereLight(0xfff6e8, 0x6f5745, 0.65));
+    const key = new THREE.DirectionalLight(0xffedd2, 1.85);
+    key.position.set(3.4, 5.6, 3.8);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
+    key.shadow.bias = -0.0005;
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xffd6e0, 0.75);
-    rim.position.set(-3.5, 2.5, -2.5);
-    scene.add(rim);
-    const warmInside = new THREE.PointLight(0xffd99c, 0.9, 5);
-    warmInside.position.set(0, 1.2, 0.2);
+
+    const coolFill = new THREE.DirectionalLight(0xdbe8ff, 0.45);
+    coolFill.position.set(-4.2, 2.2, 2.5);
+    scene.add(coolFill);
+
+    const goldRim = new THREE.DirectionalLight(0xffd79b, 0.85);
+    goldRim.position.set(-2.8, 3.4, -3.6);
+    scene.add(goldRim);
+
+    const warmInside = new THREE.PointLight(0xffd599, 0.8, 4.5);
+    warmInside.position.set(0, 1.1, 0.15);
     scene.add(warmInside);
 
-    const woodTex = makeWoodTexture();
-    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.32, metalness: 0.08 });
-    const darkWoodMat = new THREE.MeshStandardMaterial({ map: makeWoodTexture('#4c2614', '#33170b', '#63321b'), roughness: 0.36, metalness: 0.08 });
-    const velvetMat = new THREE.MeshStandardMaterial({ map: makeVelvetTexture(), roughness: 0.95, metalness: 0 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xdfba5b, roughness: 0.22, metalness: 0.92 });
-    const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e6ec, roughness: 0.16, metalness: 0.95 });
+    // Physical materials
+    const wood = makeWoodMaps('#6b381f', '#411e0e', '#8e5130');
+    const darkWood = makeWoodMaps('#492312', '#2d1409', '#613019');
+    const velvet = makeVelvetMaps();
+    const brassRough = makeBrushedBrassRoughness();
 
-    // Grounded shadow plane
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(3.2, 48), new THREE.ShadowMaterial({ opacity: 0.16 }));
+    const woodMat = new THREE.MeshPhysicalMaterial({
+      map: wood.map, bumpMap: wood.bumpMap, bumpScale: 0.015,
+      roughnessMap: wood.roughnessMap, roughness: 0.42, metalness: 0.04,
+      clearcoat: 0.45, clearcoatRoughness: 0.26
+    });
+    const darkWoodMat = new THREE.MeshPhysicalMaterial({
+      map: darkWood.map, bumpMap: darkWood.bumpMap, bumpScale: 0.014,
+      roughnessMap: darkWood.roughnessMap, roughness: 0.46, metalness: 0.04,
+      clearcoat: 0.35, clearcoatRoughness: 0.3
+    });
+    const velvetMat = new THREE.MeshPhysicalMaterial({
+      map: velvet.map, bumpMap: velvet.bumpMap, bumpScale: 0.02,
+      roughness: 0.96, metalness: 0,
+      sheen: 0.85, sheenRoughness: 0.72, sheenColor: new THREE.Color('#c83b4e')
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xe3bf62, roughnessMap: brassRough, roughness: 0.28, metalness: 0.94
+    });
+    const steelMat = new THREE.MeshStandardMaterial({
+      color: 0xe6eaf0, roughness: 0.14, metalness: 0.98
+    });
+    const porcelainWhite = new THREE.MeshPhysicalMaterial({
+      color: 0xfffaf6, roughness: 0.16, metalness: 0.02,
+      clearcoat: 0.9, clearcoatRoughness: 0.08
+    });
+    const porcelainPink = new THREE.MeshPhysicalMaterial({
+      color: 0xf4a8bc, roughness: 0.24, metalness: 0.02,
+      clearcoat: 0.65, clearcoatRoughness: 0.16
+    });
+
+    // Grounded soft contact shadow plane
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(3.6, 48),
+      new THREE.ShadowMaterial({ opacity: 0.18 })
+    );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.52;
     floor.receiveShadow = true;
@@ -164,119 +339,138 @@ export function initMusicBox(onMuteChange) {
     const box = new THREE.Group();
     scene.add(box);
 
-    // 4 tiny brass feet
-    for (const fx of [-1.05, 1.05]) {
-      for (const fz of [-0.7, 0.7]) {
-        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), brassMat);
-        foot.scale.set(1.15, 0.75, 1.15);
-        foot.position.set(fx, -0.46, fz);
+    // 4 turned brass ball-feet
+    for (const fx of [-1.06, 1.06]) {
+      for (const fz of [-0.72, 0.72]) {
+        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), brassMat);
+        foot.scale.set(1.15, 0.72, 1.15);
+        foot.position.set(fx, -0.455, fz);
         foot.castShadow = true;
         box.add(foot);
       }
     }
 
-    // Main hollow-feel body (walls around velvet cavity)
-    const bottom = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.24, 1.8), darkWoodMat);
-    bottom.position.y = -0.32;
+    // Bevelled base plinth + hollow walnut walls
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 1.9), darkWoodMat);
+    plinth.position.y = -0.37;
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    box.add(plinth);
+
+    const bottom = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.22, 1.8), darkWoodMat);
+    bottom.position.y = -0.25;
     bottom.castShadow = true;
-    bottom.receiveShadow = true;
     box.add(bottom);
 
     const wallF = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.88, 0.14), woodMat);
     wallF.position.set(0, 0.24, 0.83);
     wallF.castShadow = true;
-    box.add(wallF);
-
     const wallB = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.88, 0.14), woodMat);
     wallB.position.set(0, 0.24, -0.83);
     wallB.castShadow = true;
-    box.add(wallB);
-
     const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 1.54), woodMat);
     wallL.position.set(-1.18, 0.24, 0);
     wallL.castShadow = true;
-    box.add(wallL);
-
     const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 1.54), woodMat);
     wallR.position.set(1.18, 0.24, 0);
     wallR.castShadow = true;
-    box.add(wallR);
+    box.add(wallF, wallB, wallL, wallR);
 
-    // Decorative brass trim band around middle
-    const trimBand = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.045, 1.84), brassMat);
-    trimBand.position.y = -0.19;
-    box.add(trimBand);
-    const lipTrim = new THREE.Mesh(new THREE.BoxGeometry(2.53, 0.03, 1.83), brassMat);
+    // Brass moulding trims + 4 brass corner brackets/filigree
+    const trimBand = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.04, 1.85), brassMat);
+    trimBand.position.y = -0.18;
+    const lipTrim = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.032, 1.84), brassMat);
     lipTrim.position.y = 0.67;
-    box.add(lipTrim);
+    box.add(trimBand, lipTrim);
 
-    // Engraved brass nameplate on front
+    for (const cx of [-1.23, 1.23]) {
+      for (const cz of [-0.88, 0.88]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.08), brassMat);
+        post.position.set(cx, 0.24, cz);
+        box.add(post);
+      }
+    }
+
+    // Engraved brass nameplate ("For Suhani")
+    const nameplateTex = makeNameplateTexture();
     const plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.12, 0.28),
-      new THREE.MeshStandardMaterial({ map: makeNameplateTexture(), roughness: 0.28, metalness: 0.72 })
+      new THREE.PlaneGeometry(1.14, 0.29),
+      new THREE.MeshStandardMaterial({ map: nameplateTex, roughnessMap: brassRough, roughness: 0.3, metalness: 0.78 })
     );
-    plate.position.set(0, 0.22, 0.905);
+    plate.position.set(0, 0.22, 0.906);
     box.add(plate);
 
-    // Front brass clasp base
-    const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.05), brassMat);
-    clasp.position.set(0, 0.57, 0.91);
-    box.add(clasp);
+    // Front brass clasp + keyhole escutcheon
+    const clasp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.055), brassMat);
+    clasp.position.set(0, 0.58, 0.91);
+    const claspPin = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.08, 10), brassMat);
+    claspPin.rotation.x = Math.PI / 2;
+    claspPin.position.set(0, 0.58, 0.93);
+    box.add(clasp, claspPin);
 
     // Brass back hinges
-    for (const hx of [-0.7, 0.7]) {
-      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 12), brassMat);
+    for (const hx of [-0.72, 0.72]) {
+      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.28, 12), brassMat);
       hinge.rotation.z = Math.PI / 2;
       hinge.position.set(hx, 0.68, -0.905);
       box.add(hinge);
     }
 
-    // Velvet interior bed & inner walls
+    // Plush crimson velvet interior bed
     const bed = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.42, 1.54), velvetMat);
     bed.position.y = 0.02;
     bed.receiveShadow = true;
     box.add(bed);
 
-    // Hinged domed lid (sits cleanly ABOVE ballerina head when closed!)
+    // Hinged bevelled domed lid (sits cleanly ABOVE ballerina head when closed)
     lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.69, -0.9);
-    const lidMain = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.16, 1.8), woodMat);
-    lidMain.position.set(0, 0.08, 0.9);
+    const lidMain = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.15, 1.82), woodMat);
+    lidMain.position.set(0, 0.075, 0.9);
     lidMain.castShadow = true;
-    const lidCrown = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.07, 1.6), darkWoodMat);
-    lidCrown.position.set(0, 0.19, 0.9);
-    const lidVeneer = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.015, 1.44), new THREE.MeshStandardMaterial({ map: makeNameplateTexture(), roughness: 0.3, metalness: 0.5 }));
-    lidVeneer.position.set(0, 0.23, 0.9);
+    const lidCrown = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.07, 1.64), darkWoodMat);
+    lidCrown.position.set(0, 0.185, 0.9);
+    const lidTopTrim = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.02, 1.48), brassMat);
+    lidTopTrim.position.set(0, 0.222, 0.9);
+    const lidInlay = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.04, 1.34),
+      new THREE.MeshStandardMaterial({ map: nameplateTex, roughnessMap: brassRough, roughness: 0.3, metalness: 0.68 })
+    );
+    lidInlay.rotation.x = -Math.PI / 2;
+    lidInlay.position.set(0, 0.234, 0.9);
     const lidVelvet = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 1.52), velvetMat);
     lidVelvet.rotation.x = Math.PI / 2;
     lidVelvet.position.set(0, -0.002, 0.9);
-    lidPivot.add(lidMain, lidCrown, lidVeneer, lidVelvet);
+    lidPivot.add(lidMain, lidCrown, lidTopTrim, lidInlay, lidVelvet);
     box.add(lidPivot);
 
-    // Mechanism plate (left side)
-    const mechPlate = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.05, 1.12), new THREE.MeshStandardMaterial({ color: 0xb99652, roughness: 0.35, metalness: 0.78 }));
+    // Delicate inner brass lid-stay arm (left inner wall)
+    stayArm = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.68, 0.03), brassMat);
+    stayArm.position.set(-1.08, 0.56, -0.58);
+    stayArm.rotation.x = -0.35;
+    box.add(stayArm);
+
+    // Mechanism plate + rotating pinned brass cylinder
+    const mechPlate = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.05, 1.12), brassMat);
     mechPlate.position.set(-0.42, 0.25, 0.02);
     box.add(mechPlate);
 
-    // Rotating pinned brass cylinder
     cylinderGroup = new THREE.Group();
     cylinderGroup.position.set(-0.42, 0.43, 0.16);
     const cylMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.98, 28), brassMat);
     cylMesh.rotation.z = Math.PI / 2;
     cylMesh.castShadow = true;
     cylinderGroup.add(cylMesh);
-    // Side gears / end caps
     for (const gx of [-0.51, 0.51]) {
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 18), brassMat);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 20), brassMat);
       cap.rotation.z = Math.PI / 2;
       cap.position.x = gx;
       cylinderGroup.add(cap);
     }
-    // 55 tiny real pins around the cylinder
-    const pinGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.045, 6);
-    for (let i = 0; i < 55; i++) {
+    const pinGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.046, 6);
+    for (let i = 0; i < 60; i++) {
       const angle = (i * 2.39996) % (Math.PI * 2);
-      const px = -0.44 + (i / 54) * 0.88;
+      const px = -0.44 + (i / 59) * 0.88;
       const pin = new THREE.Mesh(pinGeo, steelMat);
       pin.position.set(px, Math.sin(angle) * 0.175, Math.cos(angle) * 0.175);
       pin.rotation.x = Math.PI / 2 - angle;
@@ -284,94 +478,116 @@ export function initMusicBox(onMuteChange) {
     }
     box.add(cylinderGroup);
 
-    // Graduated 22-tine steel comb
-    const combBase = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.07, 0.18), new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.4, metalness: 0.8 }));
+    // Graduated 22-tine steel comb with brass screws
+    const combBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.08, 0.075, 0.19),
+      new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.35, metalness: 0.85 })
+    );
     combBase.position.set(-0.42, 0.31, -0.42);
     box.add(combBase);
+    for (const sx of [-0.82, -0.42, -0.02]) {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 12), brassMat);
+      screw.position.set(sx, 0.355, -0.44);
+      box.add(screw);
+    }
     for (let i = 0; i < 22; i++) {
       const len = 0.46 - (i / 22) * 0.14;
       const mat = steelMat.clone();
-      const tine = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.016, len), mat);
-      tine.position.set(-0.89 + i * 0.0445, 0.35, -0.42 + len / 2);
+      const tine = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.015, len), mat);
+      tine.position.set(-0.89 + i * 0.0445, 0.352, -0.42 + len / 2);
+      tine.userData = { baseY: 0.352 };
       box.add(tine);
       tines.push(tine);
     }
 
-    // Golden pedestal + porcelain white-cat ballerina (right side)
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.06, 28), brassMat);
+    // Subtle pearl-and-brass pedestal + glazed porcelain white-cat ballerina
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.06, 28), brassMat);
     pedestal.position.set(0.66, 0.25, 0.08);
-    box.add(pedestal);
+    const pearlRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 24), porcelainWhite);
+    pearlRing.position.set(0.66, 0.285, 0.08);
+    box.add(pedestal, pearlRing);
 
     ballerina = new THREE.Group();
-    ballerina.position.set(0.66, 0.28, 0.08);
-    ballerina.scale.setScalar(0.56);
-    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf4a8bc, roughness: 0.4 });
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xfffaf6, roughness: 0.3 });
-    const tutu = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.18, 20), pinkMat);
-    tutu.position.y = 0.26;
-    tutu.castShadow = true;
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.26, 14), pinkMat);
-    torso.position.y = 0.34;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.24, 10), brassMat);
+    ballerina.position.set(0.66, 0.295, 0.08);
+    ballerina.scale.setScalar(0.55); // Tucks cleanly inside closed lid (max y ~ 0.65 < 0.69)
+
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 10), brassMat);
     stem.position.y = 0.11;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 18), whiteMat);
+    // Ruffled 2-tier pink tutu skirt
+    const tutuLower = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.14, 24), porcelainPink);
+    tutuLower.position.y = 0.24;
+    tutuLower.castShadow = true;
+    const tutuUpper = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.12, 20), porcelainWhite);
+    tutuUpper.position.y = 0.29;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.085, 0.22, 16), porcelainPink);
+    torso.position.y = 0.37;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 22, 18), porcelainWhite);
     head.position.y = 0.54;
     head.castShadow = true;
-    const earGeo = new THREE.ConeGeometry(0.045, 0.09, 10);
-    const earL = new THREE.Mesh(earGeo, whiteMat);
-    earL.position.set(-0.075, 0.64, 0);
+    const earGeo = new THREE.ConeGeometry(0.044, 0.09, 12);
+    const earL = new THREE.Mesh(earGeo, porcelainWhite);
+    earL.position.set(-0.078, 0.64, 0);
     earL.rotation.z = 0.28;
-    const earR = new THREE.Mesh(earGeo, whiteMat);
-    earR.position.set(0.075, 0.64, 0);
+    const earR = new THREE.Mesh(earGeo, porcelainWhite);
+    earR.position.set(0.078, 0.64, 0);
     earR.rotation.z = -0.28;
-    const bow = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), new THREE.MeshStandardMaterial({ color: 0xc84231 }));
-    bow.position.set(0.06, 0.62, 0.04);
-    ballerina.add(stem, tutu, torso, head, earL, earR, bow);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), new THREE.MeshStandardMaterial({ color: 0xe87c96, roughness: 0.3 }));
+    nose.position.set(0, 0.53, 0.116);
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x2a2220, roughness: 0.2 });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), eyeMat);
+    eyeL.position.set(-0.042, 0.555, 0.106);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), eyeMat);
+    eyeR.position.set(0.042, 0.555, 0.106);
+    const bow = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), new THREE.MeshStandardMaterial({ color: 0xc84231, roughness: 0.35 }));
+    bow.position.set(0.065, 0.62, 0.045);
+
+    ballerina.add(stem, tutuLower, tutuUpper, torso, head, earL, earR, nose, eyeL, eyeR, bow);
     box.add(ballerina);
 
-    // Ornate curved brass crank on the right side
+    // Ornate brass crank on the right side
     crankGroup = new THREE.Group();
-    crankGroup.position.set(1.26, 0.05, 0.1);
-    const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 18), brassMat);
+    crankGroup.position.set(1.26, 0.12, 0.1);
+    const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 20), brassMat);
     rosette.rotation.z = Math.PI / 2;
-    crankGroup.add(rosette);
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.28, 12), brassMat);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.28, 14), brassMat);
     shaft.rotation.z = Math.PI / 2;
     shaft.position.x = 0.14;
-    crankGroup.add(shaft);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.065), brassMat);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.5, 0.065), brassMat);
     arm.position.set(0.28, 0.22, 0);
-    crankGroup.add(arm);
-    const knobPin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 10), brassMat);
+    const knobPin = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 12), brassMat);
     knobPin.rotation.z = Math.PI / 2;
     knobPin.position.set(0.39, 0.44, 0);
-    crankGroup.add(knobPin);
-    const woodKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.24, 16), darkWoodMat);
+    const woodKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.24, 18), darkWoodMat);
     woodKnob.rotation.z = Math.PI / 2;
     woodKnob.position.set(0.49, 0.44, 0);
-    crankGroup.add(woodKnob);
+    crankGroup.add(rosette, shaft, arm, knobPin, woodKnob);
     box.add(crankGroup);
 
-    // Subtle floating golden dust particles when playing
-    const spGeo = new THREE.SphereGeometry(0.018, 6, 6);
-    const spMat = new THREE.MeshBasicMaterial({ color: 0xf7d87c, transparent: true, opacity: 0.85 });
-    for (let i = 0; i < 16; i++) {
-      const m = new THREE.Mesh(spGeo, spMat.clone());
-      m.position.set((Math.random() - 0.5) * 1.9, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 1.2);
-      m.userData = { speed: 0.004 + Math.random() * 0.006, phase: Math.random() * 6.28 };
-      sparkles.push(m);
-      box.add(m);
+    // Soft radial-gradient golden bokeh sparkles (only drift upward while playing)
+    const bokehTex = makeBokehTexture();
+    for (let i = 0; i < 18; i++) {
+      const spMat = new THREE.SpriteMaterial({
+        map: bokehTex, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      const sp = new THREE.Sprite(spMat);
+      const sz = 0.09 + Math.random() * 0.1;
+      sp.scale.set(sz, sz, 1);
+      sp.position.set((Math.random() - 0.5) * 1.9, 0.65 + Math.random() * 1.1, (Math.random() - 0.5) * 1.2);
+      sp.userData = { speed: 0.004 + Math.random() * 0.005, phase: Math.random() * 6.28 };
+      sp.visible = false;
+      sparkles.push(sp);
+      box.add(sp);
     }
 
-    // Dragging on the right edge cranks the handle & plays music
+    // Dragging on the right edge cranks the brass handle & plays/winds
     let cranking = false, lastY = 0;
     renderer.domElement.addEventListener('pointerdown', (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
-      if (e.clientX - rect.left > rect.width * 0.65) {
+      if (e.clientX - rect.left > rect.width * 0.66) {
         cranking = true;
         lastY = e.clientY;
         controls.enabled = false;
-        if (audio.paused) togglePlay(true);
+        if (activeTab === 'mp3' && audio.paused) togglePlay(true);
       }
     });
     window.addEventListener('pointermove', (e) => {
@@ -379,52 +595,78 @@ export function initMusicBox(onMuteChange) {
       const dy = e.clientY - lastY;
       lastY = e.clientY;
       crankAngle += dy * 0.09;
-      if (audio.paused) togglePlay(true);
+      if (activeTab === 'mp3' && audio.paused) togglePlay(true);
     });
     window.addEventListener('pointerup', () => {
       if (cranking) { cranking = false; controls.enabled = true; }
     });
 
-    function animate(t = 0) {
-      requestAnimationFrame(animate);
-      const playing = !audio.paused;
-      const targetLid = playing ? -1.48 : -0.02;
-      lidPivot.rotation.x += (targetLid - lidPivot.rotation.x) * 0.07;
-
-      if (playing) {
-        cylinderGroup.rotation.x += 0.022;
-        ballerina.rotation.y += 0.026;
-        crankAngle += 0.032;
-      }
-      crankGroup.rotation.x = crankAngle;
-
-      if (analyser && playing) {
-        analyser.getByteFrequencyData(freqData);
-        tines.forEach((tn, idx) => {
-          const v = (freqData[idx % freqData.length] || 0) / 255;
-          tn.material.emissive.setRGB(v * 0.85, v * 0.62, v * 0.22);
-          tn.position.y = 0.35 + v * 0.018;
-        });
-      }
-
-      sparkles.forEach((sp) => {
-        sp.visible = playing;
-        if (!playing) return;
-        sp.position.y += sp.userData.speed;
-        sp.position.x += Math.sin(t * 0.002 + sp.userData.phase) * 0.002;
-        if (sp.position.y > 1.85) sp.position.y = 0.45;
-      });
-
-      controls.update();
-      renderer.render(scene, camera);
-    }
-    animate();
     window.addEventListener('resize', handleResize);
+    startLoop();
+  }
+
+  function animate(t = 0) {
+    if (!isModalOpen) { rafId = null; return; }
+    rafId = requestAnimationFrame(animate);
+
+    const isSpotifyPlaying = activeTab === 'spotify' && !!SPOTIFY_EMBED_URL;
+    const playing = !audio.paused || isSpotifyPlaying;
+    const targetLid = playing ? -1.46 : -0.015;
+    lidPivot.rotation.x += (targetLid - lidPivot.rotation.x) * (reducedMotion ? 0.25 : 0.075);
+
+    // Stay arm tucks gracefully as lid opens/closes
+    const openRatio = Math.min(1, Math.max(0, -lidPivot.rotation.x / 1.46));
+    stayArm.scale.y = 0.25 + openRatio * 0.85;
+    stayArm.visible = openRatio > 0.12;
+
+    if (playing && !reducedMotion) {
+      cylinderGroup.rotation.x += 0.022;
+      ballerina.rotation.y += 0.026;
+      crankAngle += 0.032;
+    }
+    crankGroup.rotation.x = crankAngle;
+
+    if (analyser && !audio.paused) {
+      analyser.getByteFrequencyData(freqData);
+      tines.forEach((tn, idx) => {
+        const v = (freqData[idx % freqData.length] || 0) / 255;
+        tn.material.emissive.setRGB(v * 0.85, v * 0.62, v * 0.22);
+        tn.position.y = tn.userData.baseY + v * 0.018;
+      });
+    } else if (isSpotifyPlaying && !reducedMotion) {
+      // Rhythmic fallback pluck animation when using Spotify iframe
+      tines.forEach((tn, idx) => {
+        const wave = Math.max(0, Math.sin(t * 0.006 + idx * 0.65) - 0.65) * 2.5;
+        tn.material.emissive.setRGB(wave * 0.7, wave * 0.5, wave * 0.18);
+        tn.position.y = tn.userData.baseY + wave * 0.012;
+      });
+    } else {
+      tines.forEach(tn => {
+        tn.material.emissive.setRGB(0, 0, 0);
+        tn.position.y = tn.userData.baseY;
+      });
+    }
+
+    sparkles.forEach((sp) => {
+      sp.visible = playing && !reducedMotion;
+      if (!sp.visible) return;
+      sp.position.y += sp.userData.speed;
+      sp.position.x += Math.sin(t * 0.002 + sp.userData.phase) * 0.0022;
+      sp.material.opacity = Math.max(0, 0.85 * (1 - (sp.position.y - 0.65) / 1.45));
+      if (sp.position.y > 2.05) sp.position.y = 0.65;
+    });
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  function startLoop() {
+    if (!rafId && isModalOpen && threeReady) rafId = requestAnimationFrame(animate);
   }
 
   function handleResize() {
-    if (!renderer || !camera) return;
-    const w = canvasWrap.clientWidth || 460;
+    if (!renderer || !camera || !isModalOpen) return;
+    const w = canvasWrap.clientWidth || 480;
     const h = canvasWrap.clientHeight || 300;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -477,10 +719,15 @@ export function initMusicBox(onMuteChange) {
   });
 
   openBtn.addEventListener('click', () => {
+    isModalOpen = true;
     modal.classList.remove('hidden');
     requestAnimationFrame(setupThree);
   });
-  closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+  closeBtn.addEventListener('click', () => {
+    isModalOpen = false;
+    modal.classList.add('hidden');
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && !audio.paused) togglePlay(false);
   });

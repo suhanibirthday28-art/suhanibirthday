@@ -5,7 +5,7 @@ import { INK_COLORS, inkState, attachInkCanvas, undoPage, redoPage } from './ink
 import { STICKER_CATEGORIES, FRAME_CATEGORIES, STICKERS, PHOTO_STYLES } from './catalog.js';
 import {
   compressPhotoFile, renderSpreadMedia, getSpreadItems,
-  persistSpreadItems, applyStyleToSelected, setOnMediaSelect, clearMediaSelection
+  persistSpreadItems, applyStyleToSelected, setOnMediaSelect, clearMediaSelection, markJustDropped
 } from './media.js';
 import { attachPageFlip, animateTurn } from './flip.js';
 import { setAudioMuted } from './audio.js';
@@ -39,6 +39,8 @@ let rightInkCtrl = null;
 let defaultPhotoStyle = 'polaroid-pink';
 let activeStickerCat = 'All';
 let activeFrameCat = 'All';
+let stickerQuery = '';
+let recentStickerIds = JSON.parse(localStorage.getItem('recentStickers') || '[]');
 
 /* ---------- Helpers ---------- */
 async function sha256hex(s) {
@@ -189,6 +191,12 @@ async function renderSpread(dir = null) {
   $('barDate').textContent = currentSpread.label;
   document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
 
+  // Shift apparent left/right Tomoe River paper stack thickness based on date position (Jan -> Dec)
+  const prog = currentSpread.progress ?? 0.5;
+  const bookEl = $('book');
+  bookEl.style.setProperty('--stack-l', (0.7 + prog * 1.9).toFixed(2));
+  bookEl.style.setProperty('--stack-r', (0.7 + (1 - prog) * 1.9).toFixed(2));
+
   leftRec = await loadPage(currentSpread.leftId);
   rightRec = await loadPage(currentSpread.rightId);
 
@@ -293,28 +301,62 @@ function highlightFrameCard(styleId) {
   });
 }
 
+function recordRecentSticker(id) {
+  recentStickerIds = [id, ...recentStickerIds.filter(x => x !== id)].slice(0, 8);
+  try { localStorage.setItem('recentStickers', JSON.stringify(recentStickerIds)); } catch (_) {}
+  renderRecentStickers();
+}
+
+function renderRecentStickers() {
+  const wrap = $('recentStickersWrap');
+  const row = $('recentStickersRow');
+  if (!wrap || !row) return;
+  if (!recentStickerIds.length) {
+    wrap.classList.add('hidden');
+    return;
+  }
+  wrap.classList.remove('hidden');
+  row.innerHTML = '';
+  recentStickerIds.forEach(id => {
+    const st = STICKERS.find(s => s.id === id);
+    if (!st) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-sticker-btn sp-recent-btn';
+    b.title = st.label;
+    b.draggable = true;
+    b.innerHTML = st.svg;
+    b.addEventListener('dragstart', (e) => {
+      e.dataTransfer.setData('text/sticker-id', st.id);
+      e.dataTransfer.effectAllowed = 'copy';
+    });
+    b.addEventListener('click', () => addStickerAt(st.id, 0.35 + Math.random() * 0.3, 0.32 + Math.random() * 0.36));
+    row.appendChild(b);
+  });
+}
+
 function renderStickerGrid() {
   const grid = $('stickerGrid');
   grid.innerHTML = '';
-  const list = activeStickerCat === 'All'
-    ? STICKERS
-    : STICKERS.filter(s => s.cat === activeStickerCat);
+  const q = stickerQuery.trim().toLowerCase();
+  const list = STICKERS.filter(s => {
+    const catOk = activeStickerCat === 'All' || s.cat === activeStickerCat;
+    const qOk = !q || s.label.toLowerCase().includes(q) || s.cat.toLowerCase().includes(q) || s.id.toLowerCase().includes(q);
+    return catOk && qOk;
+  });
 
   list.forEach(st => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'sp-sticker-btn';
-    b.title = st.label;
+    b.title = `${st.label} (${st.finish || 'matte'})`;
     b.draggable = true;
     b.innerHTML = st.svg;
 
-    // Drag-and-drop directly onto either page of the book
     b.addEventListener('dragstart', (e) => {
       e.dataTransfer.setData('text/sticker-id', st.id);
       e.dataTransfer.effectAllowed = 'copy';
     });
-
-    // Click to place near center
     b.addEventListener('click', () => {
       addStickerAt(st.id, 0.35 + Math.random() * 0.3, 0.32 + Math.random() * 0.36);
     });
@@ -325,8 +367,9 @@ function renderStickerGrid() {
 async function addStickerAt(stickerId, sx, y) {
   if (!currentSpread) return;
   const items = getSpreadItems(leftRec, rightRec);
+  const newId = crypto.randomUUID();
   items.push({
-    id: crypto.randomUUID(),
+    id: newId,
     kind: 'sticker',
     stickerId,
     _sx: Math.max(0.06, Math.min(0.94, sx)),
@@ -334,6 +377,8 @@ async function addStickerAt(stickerId, sx, y) {
     w: 0.16,
     rot: (Math.random() - 0.5) * 14
   });
+  markJustDropped(newId);
+  recordRecentSticker(stickerId);
   await persistSpreadItems(items, currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
   renderSpreadMedia($('spreadMedia'), currentSpread.leftId, leftRec, currentSpread.rightId, rightRec);
 }
@@ -365,6 +410,15 @@ function initSidePanel() {
     });
     catsWrap.appendChild(b);
   });
+  // Sticker search & recent row
+  const searchEl = $('stickerSearch');
+  if (searchEl) {
+    searchEl.addEventListener('input', () => {
+      stickerQuery = searchEl.value;
+      renderStickerGrid();
+    });
+  }
+  renderRecentStickers();
   renderStickerGrid();
 
   // 100 Cute Photo Frame Cards with theme filters

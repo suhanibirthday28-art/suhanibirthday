@@ -1,4 +1,4 @@
-// Real 3D paper-leaf turn animation + touch swipe + paper rustle
+// Real 3D shaded paper-leaf turn animation + touch swipe + paper rustle
 import { playPaperRustle } from './audio.js';
 
 export function attachPageFlip(bookEl, onPrev, onNext) {
@@ -29,22 +29,22 @@ export function animateTurn(leftEl, rightEl, dir) {
   const inside = rightEl.closest('.inside');
   if (!inside) return;
 
-  // Remove any previous flipping leaf
-  inside.querySelectorAll('.turn-leaf').forEach(n => n.remove());
+  playPaperRustle(1);
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+
+  inside.querySelectorAll('.turn-leaf, .turn-shadow').forEach(n => n.remove());
 
   const leaf = document.createElement('div');
   leaf.className = `turn-leaf ${dir === 'next' ? 'leaf-next' : 'leaf-prev'}`;
-  leaf.innerHTML = `<div class="leaf-front"></div><div class="leaf-back"></div>`;
+  leaf.innerHTML = `<div class="leaf-front"><div class="leaf-sheen"></div></div><div class="leaf-back"><div class="leaf-sheen"></div></div>`;
   inside.appendChild(leaf);
 
   const shadow = document.createElement('div');
   shadow.className = `turn-shadow ${dir === 'next' ? 'sh-next' : 'sh-prev'}`;
   inside.appendChild(shadow);
 
-  playPaperRustle(1);
-
   setTimeout(() => {
     leaf.remove();
     shadow.remove();
-  }, 620);
+  }, 660);
 }

@@ -32,11 +32,13 @@
       <div class="page-stack stack-right"></div>
 
       <section class="page page-left" id="pageLeft">
+        <div class="page-paper-grain"></div>
         <div class="page-grid"></div>
         <div class="page-content" id="leftContent"></div>
         <canvas class="ink-canvas" id="leftInk"></canvas>
       </section>
       <section class="page page-right" id="pageRight">
+        <div class="page-paper-grain"></div>
         <div class="page-grid"></div>
         <div class="page-content" id="rightContent"></div>
         <canvas class="ink-canvas" id="rightInk"></canvas>
@@ -209,6 +211,11 @@
     </div>
 
     <div id="spStickersPane" class="sp-pane">
+      <input type="search" id="stickerSearch" class="sp-search" placeholder="Search 100 stickers..." autocomplete="off">
+      <div id="recentStickersWrap" class="sp-recent hidden">
+        <span class="sp-recent-label">Recent</span>
+        <div id="recentStickersRow" class="sp-recent-row"></div>
+      </div>
       <div id="stickerCats" class="sp-cats"></div>
       <p class="sp-tip">Drag onto any page, or tap to add</p>
       <div id="stickerGrid" class="sp-sticker-grid"></div>
@@ -229,22 +236,33 @@
           <h2>Music Box</h2>
           <p class="mbox-sub">Drag the brass crank on the right to wind &amp; play</p>
         </div>
-        <button id="mboxClose" class="icon-btn" type="button" aria-label="Close">×</button>
+        <div class="mbox-top-right">
+          <div class="mbox-tabs" role="tablist">
+            <button type="button" class="mbox-tab active" data-mboxtab="mp3">Music Box</button>
+            <button type="button" class="mbox-tab" data-mboxtab="spotify">Spotify</button>
+          </div>
+          <button id="mboxClose" class="icon-btn" type="button" aria-label="Close">×</button>
+        </div>
       </div>
       <div id="mboxCanvasWrap" class="mbox-canvas"></div>
-      <div class="song-list">
-        <button type="button" class="song-card active"><b>Harry Potter</b><small>Hedwig's Theme</small></button>
-        <button type="button" class="song-card"><b>Jujutsu Kaisen</b><small>Main Theme</small></button>
-        <button type="button" class="song-card"><b>Spy x Family</b><small>Theme Song</small></button>
-      </div>
-      <div class="mbox-controls">
-        <button id="mboxPlay" type="button" class="btn-main small">Play</button>
-        <div class="seek-wrap">
-          <div class="seek-track"><div id="mboxSeekFill" class="seek-fill"></div></div>
-          <input id="mboxSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+      <div id="mboxMp3Pane">
+        <div class="song-list">
+          <button type="button" class="song-card active"><b>Harry Potter</b><small>Hedwig's Theme</small></button>
+          <button type="button" class="song-card"><b>Jujutsu Kaisen</b><small>Main Theme</small></button>
+          <button type="button" class="song-card"><b>Spy x Family</b><small>Theme Song</small></button>
         </div>
-        <span id="mboxTime" class="mbox-time">0:00 / 0:00</span>
-        <button id="mboxMute" type="button" class="btn-ghost">Sound</button>
+        <div class="mbox-controls">
+          <button id="mboxPlay" type="button" class="btn-main small">Play</button>
+          <div class="seek-wrap">
+            <div class="seek-track"><div id="mboxSeekFill" class="seek-fill"></div></div>
+            <input id="mboxSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+          </div>
+          <span id="mboxTime" class="mbox-time">0:00 / 0:00</span>
+          <button id="mboxMute" type="button" class="btn-ghost">Sound</button>
+        </div>
+      </div>
+      <div id="mboxSpotifyPane" class="hidden">
+        <div id="mboxSpotifySlot"></div>
       </div>
     </div>
   </div>

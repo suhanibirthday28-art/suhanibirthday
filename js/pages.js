@@ -71,37 +71,39 @@ function miniCalendarHTML(y, m, highlightDay = null) {
 
 export function getSpreadSpec(state) {
   if (state.view === 'yearly') {
-    const h = state.yearlyHalf || 0; // 0 = Jan-Apr / May-Aug, 1 = Sep-Dec / 2026-2028
+    const h = state.yearlyHalf || 0;
     return {
       leftId: `year-2027-${h}-L`,
       rightId: `year-2027-${h}-R`,
       label: '2027 Yearly Index',
+      progress: h === 0 ? 0.04 : 0.08,
       leftSpec: { kind: 'yearly', half: h, side: 'L' },
       rightSpec: { kind: 'yearly', half: h, side: 'R' }
     };
   }
   if (state.view === 'monthly') {
-    const m = state.monthIdx ?? 0; // 0..11 for 2027
+    const m = state.monthIdx ?? 0;
     return {
       leftId: `month-2027-${m}-L`,
       rightId: `month-2027-${m}-R`,
       label: `${MONTHS[m]} 2027`,
+      progress: 0.1 + (m / 11) * 0.12,
       leftSpec: { kind: 'monthly', y: 2027, m, side: 'L' },
       rightSpec: { kind: 'monthly', y: 2027, m, side: 'R' }
     };
   }
   if (state.view === 'weekly') {
-    const w = state.weekIdx ?? 0; // 0..51
-    const start = new Date(2027, 0, 4 + w * 7); // First Monday of 2027
+    const w = state.weekIdx ?? 0;
+    const start = new Date(2027, 0, 4 + w * 7);
     return {
       leftId: `week-2027-${w}-L`,
       rightId: `week-2027-${w}-R`,
       label: `Week ${w + 1} · ${MONTHS_SHORT[start.getMonth()]} ${start.getFullYear()}`,
+      progress: 0.22 + (w / 51) * 0.22,
       leftSpec: { kind: 'weekly', w, start, side: 'L' },
       rightSpec: { kind: 'weekly', w, start, side: 'R' }
     };
   }
-  // Daily: 2 days per spread (dayIdx = 0..182, starting Jan 1, 2027)
   const sIdx = state.dailySpreadIdx ?? 0;
   const d1 = new Date(2027, 0, 1 + sIdx * 2);
   const d2 = new Date(2027, 0, 2 + sIdx * 2);
@@ -110,6 +112,7 @@ export function getSpreadSpec(state) {
     leftId: `day-${fmt(d1)}`,
     rightId: `day-${fmt(d2)}`,
     label: `${MONTHS_SHORT[d1.getMonth()]} ${d1.getDate()}–${d2.getDate()}, ${d1.getFullYear()}`,
+    progress: 0.12 + (sIdx / 182) * 0.84,
     leftSpec: { kind: 'daily', date: d1, side: 'L' },
     rightSpec: { kind: 'daily', date: d2, side: 'R' }
   };
@@ -200,7 +203,9 @@ function renderDaily(spec, pageRecord) {
   const moon = moonInfo(y, m, d);
   const checks = pageRecord?.checks || [false, false, false, false, false];
   const isSun = dow === 0;
-  const bdayBadge = isBirthday(m, d) ? `<div class="day-bday">🎂 Happy Birthday, Suhani!</div>` : '';
+  const bday = isBirthday(m, d);
+  const bdayBadge = bday ? `<div class="day-bday">✦ Happy Birthday, Suhani ✦</div>` : '';
+  const bdayPetals = bday ? `<div class="bday-petals" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>` : '';
 
   let chkHTML = '';
   for (let i = 0; i < 5; i++) {
@@ -210,7 +215,8 @@ function renderDaily(spec, pageRecord) {
   const hours = [6, 9, 12, 15, 18, 21, 24, 3];
   const timeHTML = hours.map(h => `<span>${h}</span>`).join('');
 
-  return `<div class="tpl-daily">
+  return `<div class="tpl-daily${bday ? ' is-bday-page' : ''}">
+    ${bdayPetals}
     <div class="day-top">
       <div class="day-datebox ${isSun ? 'is-sun' : ''}">
         <span class="dd-mo">${MONTHS_SHORT[m]}</span>
