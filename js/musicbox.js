@@ -6,8 +6,17 @@ import * as THREE from 'https://esm.sh/three@0.170.0';
 import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'https://esm.sh/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
 
-// Paste your Spotify playlist embed URL here (e.g. https://open.spotify.com/embed/playlist/YOUR_ID?utm_source=generator)
-export const SPOTIFY_EMBED_URL = '';
+// Default Spotify playlist embed URL (can also be changed live inside the Spotify tab!)
+export const SPOTIFY_EMBED_URL = 'https://open.spotify.com/embed/playlist/37i9dQZF1DX4WYpdgoIcn6?utm_source=generator&theme=0';
+
+function toSpotifyEmbedUrl(raw) {
+  const s = (raw || '').trim();
+  if (!s) return SPOTIFY_EMBED_URL;
+  if (s.includes('/embed/')) return s;
+  const m = s.match(/open\.spotify\.com\/(playlist|track|album|artist)\/([a-zA-Z0-9]+)/);
+  if (m) return `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0`;
+  return null;
+}
 
 export const SONGS = [
   { id: 'hp', title: 'Harry Potter', sub: "Hedwig's Theme", src: 'asset/music/harrypottersthemesong.mp3' },
@@ -197,14 +206,31 @@ export function initMusicBox(onMuteChange) {
   let tines = [], sparkles = [];
   let crankAngle = 0;
 
-  // Populate Spotify tab cleanly
-  if (spotifySlot) {
-    if (SPOTIFY_EMBED_URL) {
-      spotifySlot.innerHTML = `<iframe style="border-radius:12px" src="${SPOTIFY_EMBED_URL}" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>`;
-    } else {
-      spotifySlot.innerHTML = `<div class="spotify-empty"><p>No Spotify playlist linked yet.</p><small>Set <code>SPOTIFY_EMBED_URL</code> at the top of <code>js/musicbox.js</code> to embed your playlist here.</small></div>`;
-    }
+  // Populate Spotify tab with working embed + live paste-any-link bar
+  let currentSpotifyUrl = localStorage.getItem('suhani_spotify_url') || SPOTIFY_EMBED_URL;
+  function renderSpotifySlot() {
+    if (!spotifySlot) return;
+    spotifySlot.innerHTML = `
+      <div class="spotify-bar">
+        <input id="spotifyUrlInput" type="text" placeholder="Paste any Spotify playlist or song link..." value="${currentSpotifyUrl === SPOTIFY_EMBED_URL ? '' : currentSpotifyUrl}">
+        <button id="spotifyLoadBtn" type="button" class="btn-main small">Load</button>
+      </div>
+      <iframe id="spotifyFrame" style="border-radius:12px" src="${currentSpotifyUrl}" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    `;
+    const inp = spotifySlot.querySelector('#spotifyUrlInput');
+    const btn = spotifySlot.querySelector('#spotifyLoadBtn');
+    const applyUrl = () => {
+      const parsed = toSpotifyEmbedUrl(inp.value);
+      if (!parsed) { inp.placeholder = 'Invalid Spotify link — try a playlist or song URL'; inp.value = ''; return; }
+      currentSpotifyUrl = parsed;
+      localStorage.setItem('suhani_spotify_url', parsed);
+      const fr = spotifySlot.querySelector('#spotifyFrame');
+      if (fr) fr.src = parsed;
+    };
+    btn.addEventListener('click', applyUrl);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyUrl(); });
   }
+  renderSpotifySlot();
 
   mboxTabs.forEach(tab => {
     tab.addEventListener('click', () => {
@@ -416,28 +442,33 @@ export function initMusicBox(onMuteChange) {
       box.add(hinge);
     }
 
-    // Plush crimson velvet interior bed
-    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.42, 1.54), velvetMat);
-    bed.position.y = 0.02;
+    // Plush crimson velvet interior deck (raised high so the whole mechanism is clearly visible!)
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(2.24, 0.56, 1.54), velvetMat);
+    bed.position.y = 0.24;
     bed.receiveShadow = true;
     box.add(bed);
 
-    // Hinged bevelled domed lid (sits cleanly ABOVE ballerina head when closed)
+    // Subtle brass divider rim inside the velvet cavity
+    const innerDivider = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.06, 1.44), brassMat);
+    innerDivider.position.set(0.26, 0.53, 0);
+    box.add(innerDivider);
+
+    // Hinged bevelled domed lid (hollow interior height allows ballerina to tuck cleanly when closed)
     lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.69, -0.9);
-    const lidMain = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.15, 1.82), woodMat);
-    lidMain.position.set(0, 0.075, 0.9);
+    const lidMain = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.16, 1.82), woodMat);
+    lidMain.position.set(0, 0.08, 0.9);
     lidMain.castShadow = true;
-    const lidCrown = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.07, 1.64), darkWoodMat);
-    lidCrown.position.set(0, 0.185, 0.9);
+    const lidCrown = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.08, 1.64), darkWoodMat);
+    lidCrown.position.set(0, 0.2, 0.9);
     const lidTopTrim = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.02, 1.48), brassMat);
-    lidTopTrim.position.set(0, 0.222, 0.9);
+    lidTopTrim.position.set(0, 0.242, 0.9);
     const lidInlay = new THREE.Mesh(
       new THREE.PlaneGeometry(2.04, 1.34),
       new THREE.MeshStandardMaterial({ map: nameplateTex, roughnessMap: brassRough, roughness: 0.3, metalness: 0.68 })
     );
     lidInlay.rotation.x = -Math.PI / 2;
-    lidInlay.position.set(0, 0.234, 0.9);
+    lidInlay.position.set(0, 0.254, 0.9);
     const lidVelvet = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 1.52), velvetMat);
     lidVelvet.rotation.x = Math.PI / 2;
     lidVelvet.position.set(0, -0.002, 0.9);
@@ -446,33 +477,33 @@ export function initMusicBox(onMuteChange) {
 
     // Delicate inner brass lid-stay arm (left inner wall)
     stayArm = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.68, 0.03), brassMat);
-    stayArm.position.set(-1.08, 0.56, -0.58);
+    stayArm.position.set(-1.08, 0.64, -0.58);
     stayArm.rotation.x = -0.35;
     box.add(stayArm);
 
-    // Mechanism plate + rotating pinned brass cylinder
-    const mechPlate = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.05, 1.12), brassMat);
-    mechPlate.position.set(-0.42, 0.25, 0.02);
+    // Mechanism plate + rotating pinned brass cylinder (clearly visible right below rim)
+    const mechPlate = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.05, 1.12), brassMat);
+    mechPlate.position.set(-0.44, 0.54, 0.02);
     box.add(mechPlate);
 
     cylinderGroup = new THREE.Group();
-    cylinderGroup.position.set(-0.42, 0.43, 0.16);
-    const cylMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.98, 28), brassMat);
+    cylinderGroup.position.set(-0.44, 0.68, 0.16);
+    const cylMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.96, 28), brassMat);
     cylMesh.rotation.z = Math.PI / 2;
     cylMesh.castShadow = true;
     cylinderGroup.add(cylMesh);
-    for (const gx of [-0.51, 0.51]) {
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 20), brassMat);
+    for (const gx of [-0.5, 0.5]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.04, 20), brassMat);
       cap.rotation.z = Math.PI / 2;
       cap.position.x = gx;
       cylinderGroup.add(cap);
     }
-    const pinGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.046, 6);
+    const pinGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.044, 6);
     for (let i = 0; i < 60; i++) {
       const angle = (i * 2.39996) % (Math.PI * 2);
-      const px = -0.44 + (i / 59) * 0.88;
+      const px = -0.43 + (i / 59) * 0.86;
       const pin = new THREE.Mesh(pinGeo, steelMat);
-      pin.position.set(px, Math.sin(angle) * 0.175, Math.cos(angle) * 0.175);
+      pin.position.set(px, Math.sin(angle) * 0.16, Math.cos(angle) * 0.16);
       pin.rotation.x = Math.PI / 2 - angle;
       cylinderGroup.add(pin);
     }
@@ -480,36 +511,36 @@ export function initMusicBox(onMuteChange) {
 
     // Graduated 22-tine steel comb with brass screws
     const combBase = new THREE.Mesh(
-      new THREE.BoxGeometry(1.08, 0.075, 0.19),
+      new THREE.BoxGeometry(1.06, 0.07, 0.18),
       new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.35, metalness: 0.85 })
     );
-    combBase.position.set(-0.42, 0.31, -0.42);
+    combBase.position.set(-0.44, 0.59, -0.4);
     box.add(combBase);
-    for (const sx of [-0.82, -0.42, -0.02]) {
+    for (const sx of [-0.84, -0.44, -0.04]) {
       const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.02, 12), brassMat);
-      screw.position.set(sx, 0.355, -0.44);
+      screw.position.set(sx, 0.635, -0.42);
       box.add(screw);
     }
     for (let i = 0; i < 22; i++) {
-      const len = 0.46 - (i / 22) * 0.14;
+      const len = 0.44 - (i / 22) * 0.13;
       const mat = steelMat.clone();
       const tine = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.015, len), mat);
-      tine.position.set(-0.89 + i * 0.0445, 0.352, -0.42 + len / 2);
-      tine.userData = { baseY: 0.352 };
+      tine.position.set(-0.91 + i * 0.0445, 0.632, -0.4 + len / 2);
+      tine.userData = { baseY: 0.632 };
       box.add(tine);
       tines.push(tine);
     }
 
     // Subtle pearl-and-brass pedestal + glazed porcelain white-cat ballerina
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.06, 28), brassMat);
-    pedestal.position.set(0.66, 0.25, 0.08);
-    const pearlRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 24), porcelainWhite);
-    pearlRing.position.set(0.66, 0.285, 0.08);
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.055, 28), brassMat);
+    pedestal.position.set(0.7, 0.54, 0.08);
+    const pearlRing = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.02, 24), porcelainWhite);
+    pearlRing.position.set(0.7, 0.57, 0.08);
     box.add(pedestal, pearlRing);
 
     ballerina = new THREE.Group();
-    ballerina.position.set(0.66, 0.295, 0.08);
-    ballerina.scale.setScalar(0.55); // Tucks cleanly inside closed lid (max y ~ 0.65 < 0.69)
+    ballerina.position.set(0.7, 0.58, 0.08);
+    ballerina.scale.setScalar(0.56); // Rises gracefully when lid opens, tucks cleanly when lid closes!
 
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.22, 10), brassMat);
     stem.position.y = 0.11;
@@ -609,15 +640,17 @@ export function initMusicBox(onMuteChange) {
     if (!isModalOpen) { rafId = null; return; }
     rafId = requestAnimationFrame(animate);
 
-    const isSpotifyPlaying = activeTab === 'spotify' && !!SPOTIFY_EMBED_URL;
+    const isSpotifyPlaying = activeTab === 'spotify' && !!currentSpotifyUrl;
     const playing = !audio.paused || isSpotifyPlaying;
     const targetLid = playing ? -1.46 : -0.015;
     lidPivot.rotation.x += (targetLid - lidPivot.rotation.x) * (reducedMotion ? 0.25 : 0.075);
 
-    // Stay arm tucks gracefully as lid opens/closes
+    // Stay arm + ballerina rise gracefully as the lid opens (so ballerina NEVER pokes through closed lid!)
     const openRatio = Math.min(1, Math.max(0, -lidPivot.rotation.x / 1.46));
     stayArm.scale.y = 0.25 + openRatio * 0.85;
     stayArm.visible = openRatio > 0.12;
+    ballerina.position.y = 0.34 + openRatio * 0.24;
+    ballerina.visible = openRatio > 0.06;
 
     if (playing && !reducedMotion) {
       cylinderGroup.rotation.x += 0.022;

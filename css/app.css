@@ -931,3 +931,93 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 4px}
   .ribbon,.inner-note,.bday-petals span,.media-item.just-dropped{animation:none!important}
   .book,.front-cover,.tag,.page-stack{transition-duration:.01ms!important}
 }
+
+/* ============================================================================
+   ELEVATED STATIONERY POLISH — Clean spacing, refined chrome, Spotify bar
+   ============================================================================ */
+
+/* Cleaner, calmer selection outline (no harsh red dashed box) */
+.media-item.is-selected{
+  outline:1.5px solid rgba(201,61,43,.45);
+  outline-offset:5px;
+  border-radius:4px;
+}
+
+/* Decluttered, well-spaced floating selection bar with clear Date / Delete separation */
+.media-bar{
+  top:-44px;
+  background:rgba(253,251,247,.95);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(58,46,36,.12);
+  padding:5px 10px;
+  gap:4px;
+  border-radius:999px;
+  box-shadow:0 10px 28px rgba(42,26,16,.16), 0 1px 2px rgba(42,26,16,.06);
+}
+.media-bar button{
+  min-width:26px;height:26px;padding:0 6px;border-radius:999px;
+  font:500 13px Inter,sans-serif;color:#3d342e;transition:background .15s,color .15s;
+}
+.media-bar button:hover{background:rgba(47,41,37,.07);color:var(--ink)}
+.media-bar .mb-sep{
+  width:1px;height:15px;background:rgba(58,46,36,.14);margin:0 5px;flex-shrink:0;
+}
+.media-bar .mb-date{
+  font-size:11.5px;font-weight:500;letter-spacing:.02em;padding:0 10px;color:#5c524a;
+}
+.media-bar .mb-date.active{background:rgba(201,61,43,.12);color:var(--red-d)}
+.media-bar .mb-del{
+  margin-left:2px;font-size:16px;font-weight:500;color:#b8382c;
+  background:rgba(201,61,43,.08);
+}
+.media-bar .mb-del:hover{background:var(--red);color:#fff}
+
+/* Refined calm top bar & bottom dock (less boxy, softer Japanese stationery feel) */
+.bar{top:calc(env(safe-area-inset-top) + 14px);left:24px;right:24px}
+.icon-btn,.date-trigger,.view-tabs{
+  background:rgba(253,251,247,.84);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border:1px solid rgba(58,46,36,.09);
+  box-shadow:0 2px 10px rgba(48,32,20,.05);
+}
+.vtab{padding:6px 15px;font-size:12.5px;letter-spacing:.01em}
+.vtab.active{background:#342d28;color:#fbf8f1;box-shadow:0 2px 6px rgba(40,28,20,.16)}
+.save-btn{
+  background:#342d28;border-color:transparent;
+  box-shadow:0 2px 10px rgba(40,28,20,.12);
+  padding:0 15px;font-size:12.5px;letter-spacing:.02em;
+}
+.save-btn:hover{background:var(--red)}
+
+.dock{
+  bottom:calc(env(safe-area-inset-bottom) + 14px);
+  background:rgba(253,251,247,.9);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border:1px solid rgba(58,46,36,.09);
+  padding:6px 12px;border-radius:999px;
+  box-shadow:0 12px 32px rgba(42,26,16,.11), 0 1px 3px rgba(42,26,16,.05);
+}
+.tbtn{border-radius:999px}
+.tbtn.active{background:rgba(201,61,43,.13);color:var(--red-d)}
+
+/* Cleaner Studio Panel */
+.side-panel{
+  background:rgba(253,251,247,.94);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border-left:1px solid rgba(58,46,36,.09);
+  box-shadow:-16px 0 40px rgba(48,32,20,.07);
+}
+.sp-sticker-btn,.sp-frame-card{
+  border-color:rgba(58,46,36,.08);
+  box-shadow:0 1px 3px rgba(48,32,20,.03);
+}
+
+/* Spotify Live Link Input Bar */
+.spotify-bar{
+  display:flex;gap:8px;align-items:center;margin-bottom:10px;
+}
+.spotify-bar input{
+  flex:1;height:38px!important;margin:0!important;font-size:12.5px!important;
+  border-radius:10px!important;padding:0 12px!important;
+}
+.spotify-bar .btn-main.small{height:38px;padding:0 16px;font-size:12.5px}

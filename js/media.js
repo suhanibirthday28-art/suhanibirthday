@@ -207,24 +207,11 @@ export function renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec) {
         await persistSpreadItems(items, leftId, leftRec, rightId, rightRec);
         renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec);
       }));
-      bar.appendChild(mkBtn('↑', 'Bring forward', async () => {
-        const curIdx = items.findIndex(m => m.id === item.id);
-        if (curIdx > -1 && curIdx < items.length - 1) {
-          [items[curIdx], items[curIdx + 1]] = [items[curIdx + 1], items[curIdx]];
-          await persistSpreadItems(items, leftId, leftRec, rightId, rightRec);
-          renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec);
-        }
-      }));
-      bar.appendChild(mkBtn('↓', 'Send back', async () => {
-        const curIdx = items.findIndex(m => m.id === item.id);
-        if (curIdx > 0) {
-          [items[curIdx], items[curIdx - 1]] = [items[curIdx - 1], items[curIdx]];
-          await persistSpreadItems(items, leftId, leftRec, rightId, rightRec);
-          renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec);
-        }
-      }));
       if (!isSticker) {
-        bar.appendChild(mkBtn('DATE', 'Toggle muted date stamp', async () => {
+        const sep1 = document.createElement('span');
+        sep1.className = 'mb-sep';
+        bar.appendChild(sep1);
+        const dateBtn = mkBtn('Date', 'Toggle date stamp', async () => {
           if (item.dateStamp) {
             item.dateStamp = '';
           } else {
@@ -233,15 +220,22 @@ export function renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec) {
           }
           await persistSpreadItems(items, leftId, leftRec, rightId, rightRec);
           renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec);
-        }));
+        });
+        dateBtn.className = 'mb-date' + (item.dateStamp ? ' active' : '');
+        bar.appendChild(dateBtn);
       }
-      bar.appendChild(mkBtn('×', 'Delete', async () => {
+      const sep2 = document.createElement('span');
+      sep2.className = 'mb-sep';
+      bar.appendChild(sep2);
+      const delBtn = mkBtn('×', 'Delete', async () => {
         const filtered = items.filter(m => m.id !== item.id);
         selectedId = null;
         await persistSpreadItems(filtered, leftId, leftRec, rightId, rightRec);
         renderSpreadMedia(layerEl, leftId, leftRec, rightId, rightRec);
         if (onSelectCallback) onSelectCallback(null);
-      }));
+      });
+      delBtn.className = 'mb-del';
+      bar.appendChild(delBtn);
       el.appendChild(bar);
     }
 
