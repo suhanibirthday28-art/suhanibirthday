@@ -2,8 +2,8 @@
 // Uses OAuth 2.0 PKCE via popup window (so the always-locked diary never reloads!)
 // + Spotify Web Playback SDK (iPad Safari EME activateElement) + Spotify Connect fallback.
 
-// Paste your Spotify Developer App Client ID here (public PKCE client ID — no Client Secret needed)
-export const SPOTIFY_CLIENT_ID = '';
+// Public PKCE Client ID (no Client Secret is ever needed or stored in frontend code)
+export const SPOTIFY_CLIENT_ID = '3b948a59f7994f45b3705a6d7d07c0fa';
 
 const REDIRECT_URI = new URL('spotify-callback.html', window.location.href).href;
 const SCOPES = [
