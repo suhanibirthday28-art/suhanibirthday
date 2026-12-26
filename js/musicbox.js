@@ -1,22 +1,10 @@
 // Realistic handcrafted 3D Music Box (Three.js) with PMREM RoomEnvironment,
 // physical walnut/velvet/brass/porcelain materials, bevelled edges, corner filigree,
 // lid stay arm, pinned cylinder, 22 graduated steel tines, bokeh sparkles,
-// damped OrbitControls, crank-to-play, 3 real MP3s + Spotify embed tab.
+// damped OrbitControls, crank-to-play & 3 real MP3 tracks.
 import * as THREE from 'https://esm.sh/three@0.170.0';
 import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'https://esm.sh/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
-
-// Default Spotify playlist embed URL (can also be changed live inside the Spotify tab!)
-export const SPOTIFY_EMBED_URL = 'https://open.spotify.com/embed/playlist/37i9dQZF1DX4WYpdgoIcn6?utm_source=generator&theme=0';
-
-function toSpotifyEmbedUrl(raw) {
-  const s = (raw || '').trim();
-  if (!s) return SPOTIFY_EMBED_URL;
-  if (s.includes('/embed/')) return s;
-  const m = s.match(/open\.spotify\.com\/(playlist|track|album|artist)\/([a-zA-Z0-9]+)/);
-  if (m) return `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0`;
-  return null;
-}
 
 export const SONGS = [
   { id: 'hp', title: 'Harry Potter', sub: "Hedwig's Theme", src: 'asset/music/harrypottersthemesong.mp3' },
@@ -175,7 +163,7 @@ function makeBokehTexture() {
   return tex;
 }
 
-export function initMusicBox(onMuteChange) {
+export function initMusicBox(onMuteChange, onPlayStart) {
   const modal = document.getElementById('mboxModal');
   const openBtn = document.getElementById('musicBtn');
   const closeBtn = document.getElementById('mboxClose');
@@ -186,10 +174,6 @@ export function initMusicBox(onMuteChange) {
   const timeEl = document.getElementById('mboxTime');
   const canvasWrap = document.getElementById('mboxCanvasWrap');
   const cards = [...document.querySelectorAll('.song-card')];
-  const mboxTabs = [...document.querySelectorAll('.mbox-tab')];
-  const mp3Pane = document.getElementById('mboxMp3Pane');
-  const spotifyPane = document.getElementById('mboxSpotifyPane');
-  const spotifySlot = document.getElementById('mboxSpotifySlot');
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
@@ -200,47 +184,10 @@ export function initMusicBox(onMuteChange) {
   let actx = null, analyser = null, freqData = null, sourceNode = null;
   let threeReady = false;
   let isModalOpen = false;
-  let activeTab = 'mp3';
   let rafId = null;
   let scene, camera, renderer, controls, lidPivot, stayArm, cylinderGroup, ballerina, crankGroup;
   let tines = [], sparkles = [];
   let crankAngle = 0;
-
-  // Populate Spotify tab with working embed + live paste-any-link bar
-  let currentSpotifyUrl = localStorage.getItem('suhani_spotify_url') || SPOTIFY_EMBED_URL;
-  function renderSpotifySlot() {
-    if (!spotifySlot) return;
-    spotifySlot.innerHTML = `
-      <div class="spotify-bar">
-        <input id="spotifyUrlInput" type="text" placeholder="Paste any Spotify playlist or song link..." value="${currentSpotifyUrl === SPOTIFY_EMBED_URL ? '' : currentSpotifyUrl}">
-        <button id="spotifyLoadBtn" type="button" class="btn-main small">Load</button>
-      </div>
-      <iframe id="spotifyFrame" style="border-radius:12px" src="${currentSpotifyUrl}" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
-    `;
-    const inp = spotifySlot.querySelector('#spotifyUrlInput');
-    const btn = spotifySlot.querySelector('#spotifyLoadBtn');
-    const applyUrl = () => {
-      const parsed = toSpotifyEmbedUrl(inp.value);
-      if (!parsed) { inp.placeholder = 'Invalid Spotify link — try a playlist or song URL'; inp.value = ''; return; }
-      currentSpotifyUrl = parsed;
-      localStorage.setItem('suhani_spotify_url', parsed);
-      const fr = spotifySlot.querySelector('#spotifyFrame');
-      if (fr) fr.src = parsed;
-    };
-    btn.addEventListener('click', applyUrl);
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyUrl(); });
-  }
-  renderSpotifySlot();
-
-  mboxTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      activeTab = tab.dataset.mboxtab;
-      mboxTabs.forEach(t => t.classList.toggle('active', t === tab));
-      if (mp3Pane) mp3Pane.classList.toggle('hidden', activeTab !== 'mp3');
-      if (spotifyPane) spotifyPane.classList.toggle('hidden', activeTab !== 'spotify');
-      if (activeTab === 'spotify' && !audio.paused) togglePlay(false);
-    });
-  });
 
   function ensureAnalyser() {
     if (actx) return;
@@ -618,7 +565,7 @@ export function initMusicBox(onMuteChange) {
         cranking = true;
         lastY = e.clientY;
         controls.enabled = false;
-        if (activeTab === 'mp3' && audio.paused) togglePlay(true);
+        if (audio.paused) togglePlay(true);
       }
     });
     window.addEventListener('pointermove', (e) => {
@@ -626,7 +573,7 @@ export function initMusicBox(onMuteChange) {
       const dy = e.clientY - lastY;
       lastY = e.clientY;
       crankAngle += dy * 0.09;
-      if (activeTab === 'mp3' && audio.paused) togglePlay(true);
+      if (audio.paused) togglePlay(true);
     });
     window.addEventListener('pointerup', () => {
       if (cranking) { cranking = false; controls.enabled = true; }
@@ -640,8 +587,7 @@ export function initMusicBox(onMuteChange) {
     if (!isModalOpen) { rafId = null; return; }
     rafId = requestAnimationFrame(animate);
 
-    const isSpotifyPlaying = activeTab === 'spotify' && !!currentSpotifyUrl;
-    const playing = !audio.paused || isSpotifyPlaying;
+    const playing = !audio.paused;
     const targetLid = playing ? -1.46 : -0.015;
     lidPivot.rotation.x += (targetLid - lidPivot.rotation.x) * (reducedMotion ? 0.25 : 0.075);
 
@@ -659,19 +605,12 @@ export function initMusicBox(onMuteChange) {
     }
     crankGroup.rotation.x = crankAngle;
 
-    if (analyser && !audio.paused) {
+    if (analyser && playing) {
       analyser.getByteFrequencyData(freqData);
       tines.forEach((tn, idx) => {
         const v = (freqData[idx % freqData.length] || 0) / 255;
         tn.material.emissive.setRGB(v * 0.85, v * 0.62, v * 0.22);
         tn.position.y = tn.userData.baseY + v * 0.018;
-      });
-    } else if (isSpotifyPlaying && !reducedMotion) {
-      // Rhythmic fallback pluck animation when using Spotify iframe
-      tines.forEach((tn, idx) => {
-        const wave = Math.max(0, Math.sin(t * 0.006 + idx * 0.65) - 0.65) * 2.5;
-        tn.material.emissive.setRGB(wave * 0.7, wave * 0.5, wave * 0.18);
-        tn.position.y = tn.userData.baseY + wave * 0.012;
       });
     } else {
       tines.forEach(tn => {
@@ -720,6 +659,7 @@ export function initMusicBox(onMuteChange) {
     if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
     const shouldPlay = forcePlay !== null ? forcePlay : audio.paused;
     if (shouldPlay) {
+      onPlayStart?.();
       audio.play().catch(() => {});
       playBtn.textContent = 'Pause';
     } else {
@@ -764,4 +704,8 @@ export function initMusicBox(onMuteChange) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && !audio.paused) togglePlay(false);
   });
+
+  return {
+    pause: () => { if (!audio.paused) togglePlay(false); }
+  };
 }

@@ -10,6 +10,7 @@ import {
 import { attachPageFlip, animateTurn } from './flip.js';
 import { setAudioMuted } from './audio.js';
 import { initMusicBox } from './musicbox.js';
+import { initSpotify } from './spotify.js';
 
 const SUPABASE_URL = 'https://mhliacvhgknswgeriayt.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_sqeBDb8aXyztFD9N2FWMow_3a-ntRry';
@@ -36,6 +37,8 @@ let leftRec = null;
 let rightRec = null;
 let leftInkCtrl = null;
 let rightInkCtrl = null;
+let musicBoxCtrl = null;
+let spotifyCtrl = null;
 let defaultPhotoStyle = 'polaroid-pink';
 let activeStickerCat = 'All';
 let activeFrameCat = 'All';
@@ -52,7 +55,10 @@ async function emailFor(username) {
 }
 function setState(s) {
   const keepPanel = body.classList.contains('panel-open');
-  body.className = 'state-' + s + (keepPanel && s === 'open' ? ' panel-open' : '');
+  const keepSp = body.classList.contains('spotify-open');
+  body.className = 'state-' + s
+    + (keepPanel && s === 'open' ? ' panel-open' : '')
+    + (keepSp && s === 'open' ? ' spotify-open' : '');
 }
 function toast(t) {
   const el = $('toast');
@@ -76,7 +82,15 @@ function cooldownLeft() { return Math.max(0, Math.ceil((lockedUntil - Date.now()
   initUIControls();
   initJumpPopover();
   initSidePanel();
-  initMusicBox((muted) => setAudioMuted(muted));
+  musicBoxCtrl = initMusicBox(
+    (muted) => setAudioMuted(muted),
+    () => spotifyCtrl?.pause()
+  );
+  spotifyCtrl = initSpotify({
+    onPlayStart: () => musicBoxCtrl?.pause(),
+    onOpenDrawer: () => closePanel(),
+    toast
+  });
   attachPageFlip($('book'), () => stepSpread(-1), () => stepSpread(1));
 
   leftInkCtrl = attachInkCanvas($('leftInk'), () => currentSpread?.leftId, () => leftRec);
@@ -172,8 +186,12 @@ async function unlock() {
 
 $('closeBtn').addEventListener('click', async () => {
   await sb.auth.signOut();
-  body.classList.remove('panel-open');
+  musicBoxCtrl?.pause();
+  spotifyCtrl?.pause();
+  spotifyCtrl?.closeDrawer();
+  body.classList.remove('panel-open', 'spotify-open');
   $('sidePanel').classList.add('hidden');
+  $('spMiniPill')?.classList.add('hidden');
   $('bar').classList.add('hidden');
   $('dock').classList.add('hidden');
   $('jumpPop').classList.add('hidden');
@@ -280,6 +298,7 @@ function initJumpPopover() {
 
 /* ---------- Right-Hand Studio Panel (54 Stickers & 22 Photo Frames) ---------- */
 function openPanelTab(tab) {
+  spotifyCtrl?.closeDrawer();
   const panel = $('sidePanel');
   panel.classList.remove('hidden');
   body.classList.add('panel-open');

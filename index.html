@@ -114,8 +114,11 @@
         <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         <span>Save</span>
       </button>
-      <button id="musicBtn" class="icon-btn" title="Music Box" aria-label="Music Box">
+      <button id="musicBtn" class="icon-btn" title="3D Music Box" aria-label="Music Box">
         <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </button>
+      <button id="spotifyBtn" class="icon-btn sp-nav-btn" title="Spotify Player" aria-label="Spotify Player">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 9.8c2.8-.8 6-.5 8.5.9"/><path d="M8.7 13c2.2-.6 4.7-.4 6.7.8"/><path d="M9.5 16c1.7-.4 3.5-.2 5 .6"/></svg>
       </button>
       <button id="panelToggleBtn" class="icon-btn" title="Stickers &amp; Photo Frames" aria-label="Stickers and Frames">
         <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v18"/></svg>
@@ -228,7 +231,107 @@
     </div>
   </aside>
 
-  <!-- ===== 3D Music Box Modal ===== -->
+  <!-- ===== Standalone Built-in Spotify Slide-Over Drawer ===== -->
+  <aside id="spotifyDrawer" class="spotify-drawer hidden" aria-label="Spotify Player">
+    <div class="spd-head">
+      <div class="spd-brand">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.8 9.8c3-.8 6.4-.5 9 .9"/><path d="M8.6 13.1c2.3-.6 5-.4 7 .8"/><path d="M9.4 16.1c1.8-.4 3.7-.2 5.3.6"/></svg>
+        <span>Spotify</span>
+      </div>
+      <div class="spd-head-actions">
+        <button id="spDevicesBtn" type="button" class="spd-icon" title="Switch playback device" aria-label="Devices">
+          <svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6"/><rect x="16" y="10" width="6" height="10" rx="1.5"/></svg>
+        </button>
+        <button id="spDrwClose" type="button" class="mini-close" aria-label="Close Spotify">×</button>
+      </div>
+    </div>
+
+    <div id="spDevicesPop" class="sp-devices-pop hidden"></div>
+
+    <!-- Signed-out view -->
+    <div id="spLoggedOut" class="spd-signedout">
+      <div class="spd-hero-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.8 9.8c3-.8 6.4-.5 9 .9"/><path d="M8.6 13.1c2.3-.6 5-.4 7 .8"/><path d="M9.4 16.1c1.8-.4 3.7-.2 5.3.6"/></svg>
+      </div>
+      <h3>Listen while you write</h3>
+      <p>Sign in with your Spotify Premium account to play your playlists, liked songs, and search right inside your diary.</p>
+      <div id="spCidWrap" class="spd-cid-wrap">
+        <label>Spotify App Client ID
+          <input id="spCidInput" type="text" placeholder="Paste Client ID from Spotify Dashboard" autocomplete="off">
+        </label>
+      </div>
+      <button id="spLoginBtn" type="button" class="sp-login-btn">Log in with Spotify</button>
+      <p id="spAuthMsg" class="msg"></p>
+    </div>
+
+    <!-- Signed-in view -->
+    <div id="spLoggedIn" class="spd-signedin hidden">
+      <div class="spd-user">
+        <img id="spUserAvatar" class="spd-avatar hidden" alt="">
+        <span id="spUserName" class="spd-uname">Spotify</span>
+        <button id="spLogoutBtn" type="button" class="spd-logout">Sign out</button>
+      </div>
+
+      <div class="spd-now">
+        <div class="spd-art-wrap">
+          <img id="spArt" class="spd-art" src="" alt="">
+        </div>
+        <div class="spd-meta-row">
+          <div class="spd-meta">
+            <b id="spTitle">Not playing</b>
+            <small id="spArtist">Pick a playlist or search below</small>
+          </div>
+          <button id="spLikeBtn" type="button" class="spd-like" title="Save to Liked Songs">♥</button>
+        </div>
+
+        <div class="spd-seek-row">
+          <span id="spPos">0:00</span>
+          <div class="seek-wrap">
+            <div class="seek-track"><div id="spSeekFill" class="seek-fill sp-green"></div></div>
+            <input id="spSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+          </div>
+          <span id="spDur">0:00</span>
+        </div>
+
+        <div class="spd-controls">
+          <button id="spShuffleBtn" type="button" class="spd-ctl" title="Shuffle">⇄</button>
+          <button id="spPrevBtn" type="button" class="spd-ctl" title="Previous">⏮</button>
+          <button id="spPlayBtn" type="button" class="spd-play" title="Play / Pause">▶</button>
+          <button id="spNextBtn" type="button" class="spd-ctl" title="Next">⏭</button>
+          <button id="spRepeatBtn" type="button" class="spd-ctl" title="Repeat">↻</button>
+        </div>
+
+        <div class="spd-vol">
+          <span class="spd-vol-ic">Vol</span>
+          <input id="spVol" type="range" min="0" max="100" value="75" aria-label="Volume">
+        </div>
+      </div>
+
+      <div class="sp-lib-tabs">
+        <button type="button" class="sp-lib-tab active" data-splib="playlists">Playlists</button>
+        <button type="button" class="sp-lib-tab" data-splib="liked">Liked</button>
+        <button type="button" class="sp-lib-tab" data-splib="search">Search</button>
+      </div>
+
+      <div id="spSearchWrap" class="sp-search-wrap hidden">
+        <input id="spSearchInput" type="search" class="sp-search" placeholder="Search songs or artists…" autocomplete="off">
+      </div>
+
+      <div id="spList" class="sp-list"></div>
+    </div>
+  </aside>
+
+  <!-- ===== Floating Spotify Mini-Player Pill (visible while drawer is closed & song loaded) ===== -->
+  <div id="spMiniPill" class="sp-mini-pill hidden">
+    <button id="spMiniExpand" type="button" class="sp-mini-main" title="Open Spotify drawer">
+      <img id="spMiniArt" class="sp-mini-art" src="" alt="">
+      <span id="spMiniTitle" class="sp-mini-title">Spotify</span>
+    </button>
+    <button id="spMiniPlay" type="button" class="sp-mini-ctl" aria-label="Play / Pause">▶</button>
+    <button id="spMiniNext" type="button" class="sp-mini-ctl" aria-label="Next track">⏭</button>
+  </div>
+
+  <!-- ===== 3D Music Box Modal (pure 3D Music Box, 3 local MP3s) ===== -->
   <div id="mboxModal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card mbox-card">
       <div class="mbox-top">
@@ -236,33 +339,22 @@
           <h2>Music Box</h2>
           <p class="mbox-sub">Drag the brass crank on the right to wind &amp; play</p>
         </div>
-        <div class="mbox-top-right">
-          <div class="mbox-tabs" role="tablist">
-            <button type="button" class="mbox-tab active" data-mboxtab="mp3">Music Box</button>
-            <button type="button" class="mbox-tab" data-mboxtab="spotify">Spotify</button>
-          </div>
-          <button id="mboxClose" class="icon-btn" type="button" aria-label="Close">×</button>
-        </div>
+        <button id="mboxClose" class="icon-btn" type="button" aria-label="Close">×</button>
       </div>
       <div id="mboxCanvasWrap" class="mbox-canvas"></div>
-      <div id="mboxMp3Pane">
-        <div class="song-list">
-          <button type="button" class="song-card active"><b>Harry Potter</b><small>Hedwig's Theme</small></button>
-          <button type="button" class="song-card"><b>Jujutsu Kaisen</b><small>Main Theme</small></button>
-          <button type="button" class="song-card"><b>Spy x Family</b><small>Theme Song</small></button>
-        </div>
-        <div class="mbox-controls">
-          <button id="mboxPlay" type="button" class="btn-main small">Play</button>
-          <div class="seek-wrap">
-            <div class="seek-track"><div id="mboxSeekFill" class="seek-fill"></div></div>
-            <input id="mboxSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
-          </div>
-          <span id="mboxTime" class="mbox-time">0:00 / 0:00</span>
-          <button id="mboxMute" type="button" class="btn-ghost">Sound</button>
-        </div>
+      <div class="song-list">
+        <button type="button" class="song-card active"><b>Harry Potter</b><small>Hedwig's Theme</small></button>
+        <button type="button" class="song-card"><b>Jujutsu Kaisen</b><small>Main Theme</small></button>
+        <button type="button" class="song-card"><b>Spy x Family</b><small>Theme Song</small></button>
       </div>
-      <div id="mboxSpotifyPane" class="hidden">
-        <div id="mboxSpotifySlot"></div>
+      <div class="mbox-controls">
+        <button id="mboxPlay" type="button" class="btn-main small">Play</button>
+        <div class="seek-wrap">
+          <div class="seek-track"><div id="mboxSeekFill" class="seek-fill"></div></div>
+          <input id="mboxSeek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+        </div>
+        <span id="mboxTime" class="mbox-time">0:00 / 0:00</span>
+        <button id="mboxMute" type="button" class="btn-ghost">Sound</button>
       </div>
     </div>
   </div>

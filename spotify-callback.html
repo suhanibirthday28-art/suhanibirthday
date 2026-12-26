@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecting Spotify…</title>
+<style>
+  body {
+    margin: 0; height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #f2ece0; color: #2f2925; font-family: system-ui, -apple-system, sans-serif;
+    text-align: center; padding: 24px;
+  }
+  .card {
+    background: #fbf8f1; border: 1px solid rgba(47,41,37,.12); border-radius: 16px;
+    padding: 26px 32px; max-width: 340px; box-shadow: 0 12px 32px rgba(48,32,20,.1);
+  }
+  p { margin: 6px 0 0; font-size: 13px; color: #7d7369; }
+</style>
+</head>
+<body>
+<div class="card">
+  <strong id="status">Connecting Spotify…</strong>
+  <p id="sub">This window will close automatically.</p>
+</div>
+<script>
+(function () {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const state = params.get('state');
+  const error = params.get('error');
+  const statusEl = document.getElementById('status');
+  const subEl = document.getElementById('sub');
+
+  if (window.opener && !window.opener.closed) {
+    try {
+      window.opener.postMessage(
+        { type: 'SUHANI_SPOTIFY_AUTH', code, state, error },
+        window.location.origin
+      );
+      statusEl.textContent = error ? 'Spotify sign-in cancelled' : 'Connected!';
+      setTimeout(() => window.close(), 350);
+      return;
+    } catch (_) {}
+  }
+
+  // Fallback if opened outside popup (e.g., strict popup blocker)
+  if (code) {
+    try {
+      localStorage.setItem('suhani_sp_pending_code', JSON.stringify({ code, state, ts: Date.now() }));
+      statusEl.textContent = 'Connected to Spotify!';
+      subEl.textContent = 'You can close this tab and return to your diary.';
+    } catch (_) {}
+  } else {
+    statusEl.textContent = error ? 'Sign-in cancelled' : 'No authorization code received';
+    subEl.textContent = 'You can close this window and try again.';
+  }
+})();
+</script>
+</body>
+</html>
