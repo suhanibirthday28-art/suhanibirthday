@@ -635,7 +635,7 @@ body.panel-open .dock{left:calc(50% - 150px)}
 .seek-wrap{position:relative;flex:1;height:20px;display:flex;align-items:center}
 .seek-track{width:100%;height:4px;border-radius:999px;background:rgba(47,41,37,.14);overflow:hidden}
 .seek-fill{width:0%;height:100%;background:var(--red);border-radius:999px}
-#mboxSeek{
+.seek-wrap input[type="range"]{
   position:absolute;inset:0;width:100%;height:100%;margin:0;
   opacity:0;cursor:pointer;
 }

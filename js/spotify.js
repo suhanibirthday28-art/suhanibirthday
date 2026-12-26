@@ -360,7 +360,7 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
       if (artistEl) artistEl.textContent = artists || 'Choose a playlist or search';
       if (miniArt) miniArt.src = img;
       if (miniTitle) miniTitle.textContent = track.name || 'Spotify';
-      if (changed && track.id) checkLiked(track.id);
+      if (changed && (track.uri || track.id)) checkLiked(track.uri || `spotify:track:${track.id}`);
     }
 
     updatePlaybackChrome();
@@ -405,9 +405,10 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
     } catch (_) {}
   }
 
-  async function checkLiked(trackId) {
+  async function checkLiked(trackUri) {
     try {
-      const arr = await spFetch(`/me/tracks/contains?ids=${encodeURIComponent(trackId)}`);
+      const uri = trackUri.startsWith('spotify:') ? trackUri : `spotify:track:${trackUri}`;
+      const arr = await spFetch(`/me/library/contains?uris=${encodeURIComponent(uri)}`);
       isLiked = !!arr?.[0];
       likeBtn?.classList.toggle('active', isLiked);
     } catch (_) {}
@@ -538,11 +539,12 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
       row.type = 'button';
       row.className = 'sp-row';
       const img = pl.images?.[0]?.url || '';
+      const count = pl.items?.total ?? pl.tracks?.total;
       row.innerHTML = `
         <img class="sp-thumb" src="${img}" alt="">
         <div class="sp-row-meta">
           <b>${escapeHtml(pl.name)}</b>
-          <small>${pl.tracks?.total ?? 0} tracks</small>
+          <small>${typeof count === 'number' ? `${count} tracks` : 'Playlist'}</small>
         </div>
         <span class="sp-row-go">›</span>
       `;
@@ -555,8 +557,9 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
     activePlaylist = pl;
     listWrap.innerHTML = `<p class="sp-empty-msg">Loading ${escapeHtml(pl.name)}…</p>`;
     try {
-      const data = await spFetch(`/playlists/${encodeURIComponent(pl.id)}/tracks?limit=40`);
-      const tracks = (data?.items || []).map(x => x.track).filter(t => t && t.uri);
+      // Feb 2026 Spotify Web API uses /playlists/{id}/items (replaces deprecated /tracks)
+      const data = await spFetch(`/playlists/${encodeURIComponent(pl.id)}/items?limit=40`);
+      const tracks = (data?.items || []).map(x => x.item || x.track).filter(t => t && t.uri);
       listWrap.innerHTML = '';
 
       const head = document.createElement('div');
@@ -571,7 +574,9 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
 
       renderTrackRows(tracks, pl.uri, true);
     } catch (err) {
-      listWrap.innerHTML = `<p class="sp-empty-msg">${err.message}</p>`;
+      listWrap.innerHTML = `<div class="sp-pl-head"><button type="button" class="sp-back-btn">← Playlists</button><button type="button" class="sp-playall-btn">▶ Play Playlist</button></div><p class="sp-empty-msg">${escapeHtml(err.message)}</p>`;
+      listWrap.querySelector('.sp-back-btn').onclick = () => loadLibraryTab('playlists');
+      listWrap.querySelector('.sp-playall-btn').onclick = () => playUri({ context_uri: pl.uri });
     }
   }
 
@@ -683,16 +688,22 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
   });
 
   likeBtn?.addEventListener('click', async () => {
-    if (!currentTrack?.id) return;
+    const uri = currentTrack?.uri || (currentTrack?.id ? `spotify:track:${currentTrack.id}` : null);
+    if (!uri) return;
     try {
       const next = !isLiked;
-      await spFetch(`/me/tracks?ids=${encodeURIComponent(currentTrack.id)}`, { method: next ? 'PUT' : 'DELETE' });
+      await spFetch(`/me/library?uris=${encodeURIComponent(uri)}`, { method: next ? 'PUT' : 'DELETE' });
       isLiked = next;
       likeBtn.classList.toggle('active', isLiked);
       toast?.(isLiked ? 'Added to Liked Songs' : 'Removed from Liked Songs');
     } catch (err) { toast?.(err.message); }
   });
 
+  seekEl?.addEventListener('input', () => {
+    const pct = Number(seekEl.value);
+    if (seekFillEl) seekFillEl.style.width = pct + '%';
+    if (durationMs && posEl) posEl.textContent = fmtTime((pct / 100) * durationMs);
+  });
   seekEl?.addEventListener('change', async () => {
     if (!durationMs) return;
     const ms = Math.floor((Number(seekEl.value) / 100) * durationMs);
@@ -757,6 +768,7 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
 
   /* ---------- Auth State Init ---------- */
   async function onSignedIn() {
+    devicesPop?.classList.add('hidden');
     renderAuthState();
     loadSDK();
     try {
