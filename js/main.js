@@ -510,23 +510,19 @@ function initUIControls() {
   $('prevBtn').addEventListener('click', () => stepSpread(-1));
   $('nextBtn').addEventListener('click', () => stepSpread(1));
 
-  // Explicit Save button -> persists current spread + pushes ALL pages & settings to Supabase
+  // Explicit Save button -> pushes only modified pages & settings to Supabase
   $('saveBtn').addEventListener('click', async () => {
     const btn = $('saveBtn');
     const label = btn.querySelector('span');
     btn.disabled = true;
     label.textContent = 'Saving…';
     try {
-      if (currentSpread && leftRec && rightRec) {
-        await savePage(currentSpread.leftId, leftRec);
-        await savePage(currentSpread.rightId, rightRec);
-      }
       const pos = { view: state.view, yearlyHalf: state.yearlyHalf, monthIdx: state.monthIdx, weekIdx: state.weekIdx, dailySpreadIdx: state.dailySpreadIdx };
       localStorage.setItem('lastPos', JSON.stringify(pos));
       const setRes = await saveCloudSettings({ last_page_id: JSON.stringify(pos), last_view: state.view, bookmarks: state.ribbons });
       const res = await flushSync(true);
       if (res.ok && setRes.ok) {
-        toast(`Saved ${res.count} page${res.count === 1 ? '' : 's'} to cloud`);
+        toast(res.count > 0 ? `Saved ${res.count} page${res.count === 1 ? '' : 's'} to cloud` : 'All changes saved');
       } else {
         const err = res.error || setRes.error || 'Unknown error';
         toast(`Save error: ${err}`);

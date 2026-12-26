@@ -60,17 +60,27 @@ export function initSync(sb) {
   syncTimer = setInterval(flushSync, 15000);
 }
 
+function hasContent(rec) {
+  if (!rec) return false;
+  return (rec.strokes?.length > 0) || (rec.media?.length > 0) || (rec.checks?.some(Boolean));
+}
+
 export async function loadPage(pageId) {
   if (pageCache.has(pageId)) return pageCache.get(pageId);
   let rec = await dbGet('pages', pageId);
   if (!rec) {
-    rec = { pageId, strokes: [], media: [], checks: [false, false, false, false, false], updatedAt: 0 };
+    rec = { pageId, strokes: [], media: [], checks: [false, false, false, false, false], updatedAt: 0, syncedAt: 0 };
   }
   pageCache.set(pageId, rec);
   return rec;
 }
 
 export async function savePage(pageId, rec) {
+  // Never persist completely blank pages that were never synced before
+  if (!hasContent(rec) && !rec.syncedAt) {
+    pageCache.set(pageId, rec);
+    return;
+  }
   rec.updatedAt = Date.now();
   pageCache.set(pageId, rec);
   await dbPut('pages', rec);
@@ -123,11 +133,13 @@ export async function flushSync(forceAll = false) {
 
     let records = [];
     if (forceAll) {
-      records = await dbGetAll('pages');
-      // Ensure any cached pages are included even if not yet flushed
-      for (const [id, rec] of pageCache.entries()) {
-        if (!records.some(r => r.pageId === id)) records.push(rec);
-      }
+      const all = await dbGetAll('pages');
+      const byId = new Map(all.map(r => [r.pageId, r]));
+      for (const [id, rec] of pageCache.entries()) byId.set(id, rec);
+      // Only upload pages that were actually modified since their last cloud sync (skip untouched blank pages)
+      records = [...byId.values()].filter(r =>
+        syncQueue.has(r.pageId) || ((r.updatedAt || 0) > (r.syncedAt || 0) && (hasContent(r) || r.syncedAt > 0))
+      );
     } else {
       for (const pageId of [...syncQueue]) {
         const rec = pageCache.get(pageId) || await dbGet('pages', pageId);
@@ -151,6 +163,8 @@ export async function flushSync(forceAll = false) {
         lastError = error.message || JSON.stringify(error);
         console.error('Supabase page upsert error:', rec.pageId, error);
       } else {
+        rec.syncedAt = rec.updatedAt || Date.now();
+        await dbPut('pages', rec);
         syncQueue.delete(rec.pageId);
         saved++;
       }
@@ -179,7 +193,8 @@ export async function pullCloudPages() {
           strokes: row.data?.strokes || [],
           media: row.data?.media || [],
           checks: row.data?.checks || [false, false, false, false, false],
-          updatedAt: remoteTs
+          updatedAt: remoteTs,
+          syncedAt: remoteTs
         };
         pageCache.set(row.page_id, merged);
         await dbPut('pages', merged);
