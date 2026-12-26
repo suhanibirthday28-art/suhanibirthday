@@ -613,7 +613,8 @@ export function initSpotify({ onPlayStart, onOpenDrawer, toast }) {
     if (!q) return;
     listWrap.innerHTML = `<p class="sp-empty-msg">Searching…</p>`;
     try {
-      const data = await spFetch(`/search?q=${encodeURIComponent(q)}&type=track&limit=18`);
+      // Feb 2026 Spotify Development Mode caps /search limit at 10
+      const data = await spFetch(`/search?q=${encodeURIComponent(q)}&type=track&limit=10`);
       renderTrackRows(data?.tracks?.items || []);
     } catch (err) {
       listWrap.innerHTML = `<p class="sp-empty-msg">${err.message}</p>`;
